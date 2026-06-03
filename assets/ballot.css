@@ -201,6 +201,7 @@ details.pot-details[open] > summary { border-bottom: 1px solid var(--line-soft);
 .pot-nav { display: flex; gap: 1.1rem; flex-wrap: wrap; margin-bottom: .6rem; }
 .pot-nav a { font-weight: 600; text-decoration: none; }
 .pot-nav a:hover { text-decoration: underline; }
+.pot-colophon { margin-top: .6rem; font-size: .78rem; color: var(--muted); opacity: .85; }
 
 .visually-hidden {
   position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;

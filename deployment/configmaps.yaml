@@ -221,6 +221,7 @@ data:
     .pot-nav { display: flex; gap: 1.1rem; flex-wrap: wrap; margin-bottom: .6rem; }
     .pot-nav a { font-weight: 600; text-decoration: none; }
     .pot-nav a:hover { text-decoration: underline; }
+    .pot-colophon { margin-top: .6rem; font-size: .78rem; color: var(--muted); opacity: .85; }
 
     .visually-hidden {
       position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -304,6 +305,7 @@ data:
           affiliated with any candidate, campaign, party, or election authority. Runs entirely in your
           browser — no accounts, no tracking, nothing sent anywhere.
         </p>
+        <p class="pot-colophon">© 2024–2026 eons LLC · open source under the GNU AGPLv3.</p>
       </footer>
     </div>
 
@@ -819,6 +821,7 @@ data:
     .pot-nav { display: flex; gap: 1.1rem; flex-wrap: wrap; margin-bottom: .6rem; }
     .pot-nav a { font-weight: 600; text-decoration: none; }
     .pot-nav a:hover { text-decoration: underline; }
+    .pot-colophon { margin-top: .6rem; font-size: .78rem; color: var(--muted); opacity: .85; }
 
     .visually-hidden {
       position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -917,6 +920,7 @@ data:
           Independent and non-partisan; not affiliated with any candidate, campaign, party, or election
           authority. Runs entirely in your browser — no accounts, no tracking, nothing sent anywhere.
         </p>
+        <p class="pot-colophon">© 2024–2026 eons LLC · open source under the GNU AGPLv3.</p>
       </footer>
     </div>
 
