@@ -41,15 +41,16 @@ directory layout already provides).
 ## 3. Production: Kubernetes (copies oribefiring)
 
 The concrete manifests live in **`deployment/`** — see `deployment/README.md`.
-They copy the `oribefiring.com` edge pattern (Namespace + Service + nginx Ingress
-+ cert-manager TLS for the host + `www`) with a static nginx-serving-`dist/`
-workload instead of a FacetFactory pod, since this app is client-only and needs
-no Constellatus/TruckeefS/secrets/volumes:
+They copy the `oribefiring.com` edge pattern (Namespace + Service + Ingress +
+cert-manager TLS for the host + `www`) but serve the static site from **stock
+nginx out of a ConfigMap** — no custom image, no registry, and (since this app
+is client-only) no Constellatus/TruckeefS/secrets/volumes. The ingress matches
+the eons cloud stack: `ingressClassName: traefik` + cert-manager `letsencrypt`.
 
 ```bash
-elder ./build.ldr                                              # -> dist/
-docker build -f deployment/Dockerfile -t eons/politics-of-today:latest . && docker push ...
-kubectl apply -f deployment/politics.of.today.k8s.yaml         # dry-run-validated
+elder ./build.ldr                                # -> dist/
+elder ./deployment/render-configmaps.ldr         # -> deployment/configmaps.yaml
+kubectl apply -f deployment/                      # workload + configmaps; dry-run-validated
 ```
 
 Mirrors how `oribefiring.com` reaches its upstream today (see

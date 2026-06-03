@@ -1,80 +1,83 @@
 # Deploying politics.of.today to Kubernetes
 
-Copies the `oribefiring.com` deployment pattern
-(`exe/facetfactory/deployment/oribefiring.k8s.yaml`): a Namespace + Deployment +
-Service + nginx Ingress with cert-manager TLS for `<domain>` + `www`. The
-difference is the **workload**: oribefiring runs a FacetFactory pod backed by
-Constellatus + TruckeefS because it's a dynamic CMS. politics.of.today is
-**client-only**, so the pod is just nginx serving the elder-built static `dist/`
-— no Constellatus, no TruckeefS, no secrets, no volumes.
+Copies the `oribefiring.com` edge pattern (Namespace + Service + Ingress with
+cert-manager TLS for `<domain>` + `www`), adapted for a **static client-only**
+app served by **stock nginx** out of a **ConfigMap** — no custom image, no
+registry, no Constellatus/TruckeefS/secrets/volumes. The ingress matches the
+eons cloud stack: `ingressClassName: traefik` + `cert-manager.io/cluster-issuer:
+letsencrypt` (same as `fun/cloud/facetfactory` renders).
 
 ## Files
 
 | File | What |
 |---|---|
-| `Dockerfile` | nginx-unprivileged image serving `dist/` (non-root, :8080) |
-| `nginx.conf` | static-serve config: clean URLs, `/health`, gzip, cache + security headers |
-| `politics.of.today.k8s.yaml` | Namespace + Deployment(2 replicas) + Service(80→8080) + Ingress(TLS) |
+| `politics.of.today.k8s.yaml` | Namespace + Deployment (2× stock `nginx-unprivileged`, ConfigMap-mounted) + Service (80→8080) + Ingress (traefik, TLS) |
+| `configmaps.yaml` | **Generated** — `pot-site` (the pages, flat keys) + `pot-nginx` (`nginx.conf`) |
+| `nginx.conf` | static-serve config: clean URLs (`/methodology` → `methodology.html`), `/health`, gzip, security headers |
+| `render-configmaps.ldr` | regenerates `configmaps.yaml` from the built `dist/` (uses `kubectl create configmap --from-file`) |
 
-## 1. Build the image
-
-The image bakes in the static build, so build `dist/` first (eons-native), then
-the image:
+## Deploy
 
 ```bash
 cd web/site/politics.of.today
-ELDER_PACKAGE_ROOT=/home/sceon/.eons/packages elder ./build.ldr          # -> dist/
-docker build -f deployment/Dockerfile -t eons/politics-of-today:latest .
-docker push <registry>/eons/politics-of-today:latest                     # registry the cluster can pull
-```
-
-(Update `image:` in the manifest to the pushed `<registry>/...` tag.)
-
-## 2. DNS (Cloudflare)
-
-Mirror oribefiring's records (the `CNAME → eons.network` is what makes the
-cluster serve it):
-
-```
-politics.of.today          CNAME  eons.network        (proxied / orange-cloud)
-www.politics.of.today      CNAME  eons.network        (proxied)
-_acme-origin.politics.of.today  CNAME  acme.eons.network   (DNS-only, for the origin cert)
-```
-
-## 3. Apply
-
-```bash
-kubectl apply -f deployment/politics.of.today.k8s.yaml
+ELDER_PACKAGE_ROOT=/home/sceon/.eons/packages elder ./build.ldr            # -> dist/
+elder ./deployment/render-configmaps.ldr                                   # -> deployment/configmaps.yaml
+kubectl apply -f deployment/                                               # applies workload + configmaps
 kubectl -n politics-of-today rollout status deploy/politics-of-today
-kubectl -n politics-of-today get ingress    # confirm the cert is issued + hosts bound
+kubectl -n politics-of-today get ingress                                   # confirm cert issued + hosts bound
 ```
 
-Validate locally first (offline schema check — no cluster needed):
+`configmaps.yaml` is committed, so a plain `kubectl apply -f deployment/` works
+without the render step — only re-render when `data/candidates.ldr` changes.
+
+Validate locally first (offline, no cluster needed):
 
 ```bash
-kubectl apply --dry-run=client -f deployment/politics.of.today.k8s.yaml
+kubectl apply --dry-run=client -f deployment/configmaps.yaml -f deployment/politics.of.today.k8s.yaml
 ```
 
-## Cluster assumptions (override as needed)
+## DNS (Cloudflare)
 
-- **Ingress class:** the manifest uses `ingressClassName: nginx` to match
-  `oribefiring.k8s.yaml`. If the live cluster runs **Traefik** (the
-  `fun/cloud/eons-site` default), set `ingressClassName: traefik` and remove the
-  `nginx.ingress.kubernetes.io/*` annotations.
-- **cert-manager** with a `letsencrypt-prod` ClusterIssuer (or edit the
-  `cert-manager.io/cluster-issuer` annotation / manage TLS externally).
-- The cluster is **hostPath-only (no PVCs)** per the eons-site README — fine
-  here, since this workload is stateless and needs no storage.
+The `CNAME → eons.network` is what makes the cluster serve it — mirror oribe:
 
-## Why not `fun/cloud/eons-site`?
-
-That one-shot renderer composes TruckeefS + a per-tenant Constellatus + a
-FacetFactory pod — the right stack for a dynamic FF site, but all dead weight for
-a static client-only app (and FF's page pipeline can't host this app's large
-inline body anyway; see `../docs/upstream/`). This standalone manifest is the
-minimal correct deployment.
+```
+politics.of.today               CNAME  eons.network        (proxied / orange-cloud)
+www.politics.of.today           CNAME  eons.network        (proxied)
+_acme-origin.politics.of.today  CNAME  acme.eons.network    (DNS-only, origin cert)
+```
 
 ## Updating the live site
 
-Edit `data/candidates.ldr` → `elder build.ldr` → rebuild + push the image →
-`kubectl -n politics-of-today rollout restart deploy/politics-of-today`.
+```bash
+# edit data/candidates.ldr, then:
+elder ./build.ldr && elder ./deployment/render-configmaps.ldr
+kubectl apply -f deployment/configmaps.yaml
+kubectl -n politics-of-today rollout restart deploy/politics-of-today   # pods reload the ConfigMap
+```
+
+## Cluster assumptions
+
+- **Ingress:** `ingressClassName: traefik` + a `letsencrypt` cert-manager
+  ClusterIssuer (the eons cloud-stack defaults; confirmed in
+  `fun/cloud/facetfactory`). Edit if your cluster differs.
+- **hostPath-only (no PVCs)** per the eons-site README — irrelevant here; this
+  workload is stateless and stores nothing.
+- The `nginxinc/nginx-unprivileged:1.27-alpine` image must be pullable by the
+  cluster (it's a public image; mirror into your registry if the cluster is
+  air-gapped).
+
+## Why not a dedicated image or `fun/cloud/eons-site`?
+
+A 71 KB static site doesn't need a private image (the ConfigMap holds the whole
+site with room to spare under the 1 MB limit) or the eons-site renderer's
+TruckeefS + Constellatus + FacetFactory stack (FF can't host this app's large
+inline body anyway — see `../docs/upstream/`). ConfigMap + stock nginx is the
+minimal correct deploy.
+
+## Verification status
+
+`kubectl --dry-run=client` validates all six resources. The ConfigMap generation
++ flat-key layout are verified; nginx-in-container serving was not run-tested
+locally (the box's docker daemon can't pull/run images in this restricted
+environment), but the `try_files` config is standard — the first cluster apply
+is the live test.
