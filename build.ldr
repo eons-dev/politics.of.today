@@ -11,42 +11,38 @@
 //   cd web/site/politics.of.today
 //   ELDER_PACKAGE_ROOT=/home/sceon/.eons/packages elder ./build.ldr
 //   -> dist/index.html, dist/methodology/index.html, dist/robots.txt, dist/sitemap.xml
-
 site_root := env("POLITICS_SITE_ROOT", "")
-if (site_root == none or ~/string(site_root) == "") { site_root = "/home/sceon/git/eons/web/site/politics.of.today" }
+if (site_root == none or ~/string(site_root) == "") {
+	site_root = "/home/sceon/git/eons/web/site/politics.of.today"
+}
 site_root = ~/string(site_root)
-
 dist_root := env("POLITICS_DIST_ROOT", "")
-if (dist_root == none or ~/string(dist_root) == "") { dist_root = site_root + "/dist" }
+if (dist_root == none or ~/string(dist_root) == "") {
+	dist_root = site_root + "/dist"
+}
 dist_root = ~/string(dist_root)
-
-include "./data/candidates.ldr"
-include "./lib/assemble.ldr"
-
+include("./data/candidates.ldr")
+include("./lib/assemble.ldr")
 docs := pot_build_documents(ballot_data, site_root)
-
 robots_txt := "User-agent: *\nAllow: /\nSitemap: https://politics.of.today/sitemap.xml\n"
-
 sitemap_xml := "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
 sitemap_xml = sitemap_xml + "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
 sitemap_xml = sitemap_xml + "  <url><loc>https://politics.of.today/</loc><priority>1.0</priority></url>\n"
 sitemap_xml = sitemap_xml + "  <url><loc>https://politics.of.today/methodology</loc><priority>0.6</priority></url>\n"
 sitemap_xml = sitemap_xml + "</urlset>\n"
-
-io/fs/mkdir(path := dist_root, recursive := true)
-io/fs/mkdir(path := dist_root + "/methodology", recursive := true)
-
-write_file::(rel, data)
-{
+io/fs/mkdir(path = dist_root, recursive = true)
+io/fs/mkdir(path = dist_root + "/methodology", recursive = true)
+write_file::(rel, data) {
 	full := dist_root + "/" + rel
-	ok := io/fs/write(path := full, data := data)
-	if (ok != true) { throw "politics.of.today build: failed to write " + full }
-	print "  wrote " + rel + " (" + ~/string(data/length) + " bytes)"
+	ok := io/fs/write(path = full, data = data)
+	if (ok != true) {
+		throw("politics.of.today build: failed to write " + full)
+	}
+	print("  wrote " + rel + " (" + ~/string(data/length) + " bytes)")
 }
-
-print "politics.of.today static build -> " + dist_root
+print("politics.of.today static build -> " + dist_root)
 write_file("index.html", docs/home)
 write_file("methodology/index.html", docs/methodology)
 write_file("robots.txt", robots_txt)
 write_file("sitemap.xml", sitemap_xml)
-print "done."
+print("done.")
