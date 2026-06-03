@@ -38,7 +38,19 @@ behind the host Apache that already listens on :80, point a vhost `DocumentRoot`
 at this `dist/` (and map `/methodology` → `methodology/index.html`, which the
 directory layout already provides).
 
-## 3. Production domain wiring (infra-gated)
+## 3. Production: Kubernetes (copies oribefiring)
+
+The concrete manifests live in **`deployment/`** — see `deployment/README.md`.
+They copy the `oribefiring.com` edge pattern (Namespace + Service + nginx Ingress
++ cert-manager TLS for the host + `www`) with a static nginx-serving-`dist/`
+workload instead of a FacetFactory pod, since this app is client-only and needs
+no Constellatus/TruckeefS/secrets/volumes:
+
+```bash
+elder ./build.ldr                                              # -> dist/
+docker build -f deployment/Dockerfile -t eons/politics-of-today:latest . && docker push ...
+kubectl apply -f deployment/politics.of.today.k8s.yaml         # dry-run-validated
+```
 
 Mirrors how `oribefiring.com` reaches its upstream today (see
 `exe/facetfactory/deployment/oribefiring.k8s.yaml`,
