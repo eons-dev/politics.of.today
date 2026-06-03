@@ -14,7 +14,53 @@
 //   - confidence: high | medium | low | none (evidence strength, not certainty
 //     that the candidate is "good").
 
-ballot_data := [
+// ---- Strong types ----
+// `static` shapes validate record STRUCTURE at parse: required fields present,
+// no typos, no unknown extras, and nested elements typed (each candidate is a
+// Candidate, each stance a Stance, each axis an Axis). Score fields are
+// optional-number so a candidate may carry a 1-10 value OR `none` on any axis.
+// The `ballot_data: BallotData` typed binding below enforces all of this.
+
+Axis: static (
+	key: string,
+	label: string,
+	low_label: string,
+	high_label: string
+)
+
+Scores: static (
+	public_investment?: number,
+	growth_governance?: number,
+	housing_intervention?: number,
+	worker_power?: number,
+	civil_rights?: number,
+	safety_model?: number,
+	transparency_style?: number
+)
+
+Stance: static (
+	axis: string,
+	position: string,
+	evidence: list
+)
+
+Candidate: static (
+	office: string,
+	name: string,
+	confidence: string,
+	status: string,
+	scores: Scores,
+	stances: list(Stance),
+	notes: string
+)
+
+BallotData: static (
+	axes: list(Axis),
+	offices: list,
+	candidates: list(Candidate)
+)
+
+ballot_data: BallotData := [
 
 	axes := [
 		[ key := "public_investment", label := "Public investment style",
