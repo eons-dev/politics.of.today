@@ -2,24 +2,17 @@
 // Source of truth dataset (Elder-native, per AGENTS.md §0a).
 //
 // Derived from the cited research passes under docs/research/ (statewide +
-// local; the local-race rows were reconciled across three independent passes).
-// (the June 9, 2026 Washoe County ballot research). app.ldr serializes this
-// record to JSON at boot for the browser client (an allowed external boundary).
+// local; the local-race rows were reconciled across four independent passes).
 //
-// Scoring contract (see /methodology):
-//   - Axes run 1..10. 5 is the CENTER OF THE OBSERVED FIELD, not "moderate".
-//   - A candidate with no reliable evidence on an axis stays `none` (null),
-//     never a fabricated 5. Blank means blank.
-//   - status "withdrawn": still on the ballot but withdrew; do not score.
-//   - confidence: high | medium | low | none (evidence strength, not certainty
-//     that the candidate is "good").
-
-// ---- Strong types ----
-// `static` shapes validate record STRUCTURE at parse: required fields present,
-// no typos, no unknown extras, and nested elements typed (each candidate is a
-// Candidate, each stance a Stance, each axis an Axis). Score fields are
-// optional-number so a candidate may carry a 1-10 value OR `none` on any axis.
-// The `ballot_data: BallotData` typed binding below enforces all of this.
+// Strongly typed: named `static` shapes (below) plus typed constructor functors
+// (axis_def / scores / stance / candidate) build every row, and the
+// `ballot_data: BallotData := [...]` binding deep-validates the whole tree at
+// parse — required fields, no typos, no unknown extras, nested element typing.
+// Score fields are optional-number (`?: number`): a 1-10 value or `none`.
+//
+// Scoring contract (see /methodology): axes run 1..10; 5 is the CENTER OF THE
+// OBSERVED FIELD, not "moderate"; no reliable evidence on an axis stays `none`,
+// never a fabricated 5; status "withdrawn" = still on the ballot but do not score.
 
 Axis: static (
 	key: string,
@@ -60,30 +53,41 @@ BallotData: static (
 	candidates: list(Candidate)
 )
 
+// ---- Typed constructors (each returns a validated, strongly-typed record) ----
+axis_def::(key: string, label: string, low_label: string, high_label: string)
+{
+	a: Axis := [ key := key, label := label, low_label := low_label, high_label := high_label ]
+	return a
+}
+
+scores::(public_investment, growth_governance, housing_intervention, worker_power, civil_rights, safety_model, transparency_style)
+{
+	s: Scores := [ public_investment := public_investment, growth_governance := growth_governance, housing_intervention := housing_intervention, worker_power := worker_power, civil_rights := civil_rights, safety_model := safety_model, transparency_style := transparency_style ]
+	return s
+}
+
+stance::(axis: string, position: string, evidence: list)
+{
+	st: Stance := [ axis := axis, position := position, evidence := evidence ]
+	return st
+}
+
+candidate::(office: string, name: string, confidence: string, status: string, scores: Scores, stances: list(Stance), notes: string)
+{
+	c: Candidate := [ office := office, name := name, confidence := confidence, status := status, scores := scores, stances := stances, notes := notes ]
+	return c
+}
+
 ballot_data: BallotData := [
 
 	axes := [
-		[ key := "public_investment", label := "Public investment style",
-		  low_label := "stability-first, cautious deployment of public finance",
-		  high_label := "activist use of public finance, fair-share taxation, anti-corporate concentration" ],
-		[ key := "growth_governance", label := "Growth governance",
-		  low_label := "land release, incentives, business-expansion first",
-		  high_label := "managed growth, subsidy skepticism, community-benefit gating" ],
-		[ key := "housing_intervention", label := "Housing intervention",
-		  low_label := "indirect/supply-oriented or limited role",
-		  high_label := "active anti-speculation, affordability finance, stronger renter/homeowner protections" ],
-		[ key := "worker_power", label := "Worker power",
-		  low_label := "little labor agenda or employer-first emphasis",
-		  high_label := "unions, wage-theft enforcement, worker-rights expansion" ],
-		[ key := "civil_rights", label := "Civil-rights protection",
-		  low_label := "sparse rights agenda",
-		  high_label := "explicit abortion, LGBTQ, voting-rights, anti-discrimination agenda" ],
-		[ key := "safety_model", label := "Safety model",
-		  low_label := "consumer/social safety or weak law-enforcement emphasis",
-		  high_label := "prosecutor/police/anti-crime institutional emphasis" ],
-		[ key := "transparency_style", label := "Transparency style",
-		  low_label := "insider/relationship/managerial politics",
-		  high_label := "anti-corruption, disclosure, grassroots accountability, accessible reporting" ]
+		axis_def(key := "public_investment", label := "Public investment style", low_label := "stability-first, cautious deployment of public finance", high_label := "activist use of public finance, fair-share taxation, anti-corporate concentration"),
+		axis_def(key := "growth_governance", label := "Growth governance", low_label := "land release, incentives, business-expansion first", high_label := "managed growth, subsidy skepticism, community-benefit gating"),
+		axis_def(key := "housing_intervention", label := "Housing intervention", low_label := "indirect/supply-oriented or limited role", high_label := "active anti-speculation, affordability finance, stronger renter/homeowner protections"),
+		axis_def(key := "worker_power", label := "Worker power", low_label := "little labor agenda or employer-first emphasis", high_label := "unions, wage-theft enforcement, worker-rights expansion"),
+		axis_def(key := "civil_rights", label := "Civil-rights protection", low_label := "sparse rights agenda", high_label := "explicit abortion, LGBTQ, voting-rights, anti-discrimination agenda"),
+		axis_def(key := "safety_model", label := "Safety model", low_label := "consumer/social safety or weak law-enforcement emphasis", high_label := "prosecutor/police/anti-crime institutional emphasis"),
+		axis_def(key := "transparency_style", label := "Transparency style", low_label := "insider/relationship/managerial politics", high_label := "anti-corruption, disclosure, grassroots accountability, accessible reporting")
 	],
 
 	offices := [
@@ -104,429 +108,416 @@ ballot_data: BallotData := [
 
 	candidates := [
 
-		// ---- Governor ----
-		[ office := "Governor", name := "Aaron Ford", confidence := "high", status := "active",
-		  scores := [ public_investment := 7, growth_governance := 6, housing_intervention := 6, worker_power := 7, civil_rights := 8, safety_model := 7, transparency_style := 6 ],
+		candidate(office := "Governor", name := "Aaron Ford", confidence := "high", status := "active",
+		  scores := scores(public_investment := 7, growth_governance := 6, housing_intervention := 6, worker_power := 7, civil_rights := 8, safety_model := 7, transparency_style := 6),
 		  stances := [
-			[ axis := "public_investment", position := "Affordability-focused; uses state power and litigation to protect benefits and reduce cost pressures.", evidence := [ "KRNV governor overview, May 20, 2026", "Blue Voter Guide statewide endorsements" ] ],
-			[ axis := "civil_rights", position := "Strong rights-protection posture against federal overreach; broad labor/education/reproductive-rights/gun-safety coalition.", evidence := [ "KRNV governor overview, May 20, 2026" ] ]
+			stance(axis := "public_investment", position := "Affordability-focused; uses state power and litigation to protect benefits and reduce cost pressures.", evidence := [ "KRNV governor overview, May 20, 2026", "Blue Voter Guide statewide endorsements" ]),
+			stance(axis := "civil_rights", position := "Strong rights-protection posture against federal overreach; broad labor/education/reproductive-rights/gun-safety coalition.", evidence := [ "KRNV governor overview, May 20, 2026" ])
 		  ],
-		  notes := "High-confidence statewide anchor; rights-protection/affordability message with broad allied-democratic coalition." ],
+		  notes := "High-confidence statewide anchor; rights-protection/affordability message with broad allied-democratic coalition."),
 
-		[ office := "Governor", name := "Alexis Hill", confidence := "high", status := "active",
-		  scores := [ public_investment := 8, growth_governance := 8, housing_intervention := 7, worker_power := 7, civil_rights := 7, safety_model := 5, transparency_style := 7 ],
+		candidate(office := "Governor", name := "Alexis Hill", confidence := "high", status := "active",
+		  scores := scores(public_investment := 8, growth_governance := 8, housing_intervention := 7, worker_power := 7, civil_rights := 7, safety_model := 5, transparency_style := 7),
 		  stances := [
-			[ axis := "public_investment", position := "Wants large corporations and wealthy Nevadans to pay their fair share to fund schools and services.", evidence := [ "KRNV governor overview, May 20, 2026" ] ],
-			[ axis := "growth_governance", position := "Skeptical of blanket subsidies and tax incentives for major projects; would reevaluate whether deals benefit Nevada.", evidence := [ "KRNV governor overview, May 20, 2026" ] ]
+			stance(axis := "public_investment", position := "Wants large corporations and wealthy Nevadans to pay their fair share to fund schools and services.", evidence := [ "KRNV governor overview, May 20, 2026" ]),
+			stance(axis := "growth_governance", position := "Skeptical of blanket subsidies and tax incentives for major projects; would reevaluate whether deals benefit Nevada.", evidence := [ "KRNV governor overview, May 20, 2026" ])
 		  ],
-		  notes := "High-confidence statewide anchor; more explicitly redistributive and subsidy-skeptical than Ford." ],
+		  notes := "High-confidence statewide anchor; more explicitly redistributive and subsidy-skeptical than Ford."),
 
-		[ office := "Governor", name := "Sunshine Arterburn", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "Governor", name := "Sunshine Arterburn", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [],
-		  notes := "Lesser-known governor candidate; foregrounded teacher pay, education funding, a moratorium on data centers, and support for transgender rights. Evidence too thin for numeric scoring." ],
+		  notes := "Lesser-known governor candidate; foregrounded teacher pay, education funding, a moratorium on data centers, and support for transgender rights. Evidence too thin for numeric scoring."),
 
-		[ office := "Governor", name := "Miqehl Bayfield", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "Governor", name := "Miqehl Bayfield", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [],
-		  notes := "Lesser-known governor candidate; emphasized trusting teachers and reinstating universal school meals. Evidence too thin for numeric scoring." ],
+		  notes := "Lesser-known governor candidate; emphasized trusting teachers and reinstating universal school meals. Evidence too thin for numeric scoring."),
 
-		[ office := "Governor", name := "James Cooper", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "Governor", name := "James Cooper", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [
-			[ axis := "housing_intervention", position := "Focused on housing intervention, including restricting investor home buying and taxing owners with multiple properties.", evidence := [ "KRNV governor overview, May 20, 2026" ] ]
+			stance(axis := "housing_intervention", position := "Focused on housing intervention, including restricting investor home buying and taxing owners with multiple properties.", evidence := [ "KRNV governor overview, May 20, 2026" ])
 		  ],
-		  notes := "Lesser-known governor candidate; named among the most economically interventionist on housing but with no explicit numeric score. Left null." ],
+		  notes := "Lesser-known governor candidate; named among the most economically interventionist on housing but with no explicit numeric score. Left null."),
 
-		[ office := "Governor", name := "Emile Bouari", confidence := "none", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "Governor", name := "Emile Bouari", confidence := "none", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [],
-		  notes := "Appears on the ballot but KRNV could not locate campaign contact information; score must remain null." ],
+		  notes := "Appears on the ballot but KRNV could not locate campaign contact information; score must remain null."),
 
-		// ---- Lieutenant Governor ----
-		[ office := "Lieutenant Governor", name := "Courtney Burke", confidence := "high", status := "active",
-		  scores := [ public_investment := 4, growth_governance := 4, housing_intervention := 4, worker_power := 4, civil_rights := 5, safety_model := 4, transparency_style := 4 ],
+		candidate(office := "Lieutenant Governor", name := "Courtney Burke", confidence := "high", status := "active",
+		  scores := scores(public_investment := 4, growth_governance := 4, housing_intervention := 4, worker_power := 4, civil_rights := 5, safety_model := 4, transparency_style := 4),
 		  stances := [
-			[ axis := "growth_governance", position := "Moderate small-business-and-tourism candidate stressing red-tape reduction, tourism promotion, and collaborative, community-centered leadership.", evidence := [ "KRNV lieutenant governor overview" ] ]
+			stance(axis := "growth_governance", position := "Moderate small-business-and-tourism candidate stressing red-tape reduction, tourism promotion, and collaborative, community-centered leadership.", evidence := [ "KRNV lieutenant governor overview" ])
 		  ],
-		  notes := "Moderate governance-and-business candidate built on small-business growth and tourism rather than structural reform." ],
+		  notes := "Moderate governance-and-business candidate built on small-business growth and tourism rather than structural reform."),
 
-		[ office := "Lieutenant Governor", name := "Sandra Jauregui", confidence := "high", status := "active",
-		  scores := [ public_investment := 7, growth_governance := 6, housing_intervention := 8, worker_power := 9, civil_rights := 9, safety_model := 8, transparency_style := 6 ],
+		candidate(office := "Lieutenant Governor", name := "Sandra Jauregui", confidence := "high", status := "active",
+		  scores := scores(public_investment := 7, growth_governance := 6, housing_intervention := 8, worker_power := 9, civil_rights := 9, safety_model := 8, transparency_style := 6),
 		  stances := [
-			[ axis := "housing_intervention", position := "Supports renter protections, more housing, and action against private-equity housing concentration.", evidence := [ "Jauregui issues page" ] ],
-			[ axis := "worker_power", position := "Strong union and apprenticeship orientation.", evidence := [ "Jauregui issues page", "Blue Voter Guide endorsements" ] ]
+			stance(axis := "housing_intervention", position := "Supports renter protections, more housing, and action against private-equity housing concentration.", evidence := [ "Jauregui issues page" ]),
+			stance(axis := "worker_power", position := "Strong union and apprenticeship orientation.", evidence := [ "Jauregui issues page", "Blue Voter Guide endorsements" ])
 		  ],
-		  notes := "Institutional labor-progressive; coherent across housing, health-care costs, gun safety, labor, apprenticeships, and federal-rights pushback." ],
+		  notes := "Institutional labor-progressive; coherent across housing, health-care costs, gun safety, labor, apprenticeships, and federal-rights pushback."),
 
-		[ office := "Lieutenant Governor", name := "BridgieNix Scheiner", confidence := "high", status := "active",
-		  scores := [ public_investment := 8, growth_governance := 8, housing_intervention := 7, worker_power := 10, civil_rights := 10, safety_model := 4, transparency_style := 9 ],
+		candidate(office := "Lieutenant Governor", name := "BridgieNix Scheiner", confidence := "high", status := "active",
+		  scores := scores(public_investment := 8, growth_governance := 8, housing_intervention := 7, worker_power := 10, civil_rights := 10, safety_model := 4, transparency_style := 9),
 		  stances := [
-			[ axis := "worker_power", position := "Calls for ending right-to-work and expanding union protections.", evidence := [ "BridgieNix campaign platform" ] ],
-			[ axis := "transparency_style", position := "Refuses dark money and frames the campaign as an outsider reform project.", evidence := [ "BridgieNix campaign platform" ] ]
+			stance(axis := "worker_power", position := "Calls for ending right-to-work and expanding union protections.", evidence := [ "BridgieNix campaign platform" ]),
+			stance(axis := "transparency_style", position := "Refuses dark money and frames the campaign as an outsider reform project.", evidence := [ "BridgieNix campaign platform" ])
 		  ],
-		  notes := "Movement-progressive outlier; anti-right-to-work, broad civil-rights framing, green-energy and water-conservation priorities, anti-dark-money messaging." ],
+		  notes := "Movement-progressive outlier; anti-right-to-work, broad civil-rights framing, green-energy and water-conservation priorities, anti-dark-money messaging."),
 
-		// ---- State Treasurer ----
-		[ office := "State Treasurer", name := "Joe Dalia", confidence := "high", status := "active",
-		  scores := [ public_investment := 8, growth_governance := 5, housing_intervention := 8, worker_power := 6, civil_rights := 5, safety_model := 4, transparency_style := 6 ],
+		candidate(office := "State Treasurer", name := "Joe Dalia", confidence := "high", status := "active",
+		  scores := scores(public_investment := 8, growth_governance := 5, housing_intervention := 8, worker_power := 6, civil_rights := 5, safety_model := 4, transparency_style := 6),
 		  stances := [
-			[ axis := "housing_intervention", position := "Would use treasury tools (state infrastructure bank) for major affordable-housing financing.", evidence := [ "Joe Dalia campaign site" ] ],
-			[ axis := "public_investment", position := "Supports Millennium Scholarship solvency and a large jobs/small-business financing push, plus unclaimed-property modernization and senior anti-fraud protection.", evidence := [ "Joe Dalia campaign site" ] ]
+			stance(axis := "housing_intervention", position := "Would use treasury tools (state infrastructure bank) for major affordable-housing financing.", evidence := [ "Joe Dalia campaign site" ]),
+			stance(axis := "public_investment", position := "Supports Millennium Scholarship solvency and a large jobs/small-business financing push, plus unclaimed-property modernization and senior anti-fraud protection.", evidence := [ "Joe Dalia campaign site" ])
 		  ],
-		  notes := "Activist affordability-finance candidate; most activist in using the office for affordability." ],
+		  notes := "Activist affordability-finance candidate; most activist in using the office for affordability."),
 
-		[ office := "State Treasurer", name := "Jay Maharjan", confidence := "medium", status := "active",
-		  scores := [ public_investment := 3, growth_governance := 4, housing_intervention := 4, worker_power := 3, civil_rights := 4, safety_model := 4, transparency_style := 6 ],
+		candidate(office := "State Treasurer", name := "Jay Maharjan", confidence := "medium", status := "active",
+		  scores := scores(public_investment := 3, growth_governance := 4, housing_intervention := 4, worker_power := 3, civil_rights := 4, safety_model := 4, transparency_style := 6),
 		  stances := [
-			[ axis := "public_investment", position := "Stewardship-first, long-term fiscal discipline, cautious use of public money; emphasizes fairness and transparency.", evidence := [ "Jay Maharjan issues page" ] ]
+			stance(axis := "public_investment", position := "Stewardship-first, long-term fiscal discipline, cautious use of public money; emphasizes fairness and transparency.", evidence := [ "Jay Maharjan issues page" ])
 		  ],
-		  notes := "Most orthodox financial-stewardship candidate; medium confidence (thinner endorsement footprint)." ],
+		  notes := "Most orthodox financial-stewardship candidate; medium confidence (thinner endorsement footprint)."),
 
-		[ office := "State Treasurer", name := "Tya Mathis-Coleman", confidence := "high", status := "active",
-		  scores := [ public_investment := 4, growth_governance := 4, housing_intervention := 4, worker_power := 4, civil_rights := 5, safety_model := 4, transparency_style := 7 ],
+		candidate(office := "State Treasurer", name := "Tya Mathis-Coleman", confidence := "high", status := "active",
+		  scores := scores(public_investment := 4, growth_governance := 4, housing_intervention := 4, worker_power := 4, civil_rights := 5, safety_model := 4, transparency_style := 7),
 		  stances := [
-			[ axis := "transparency_style", position := "Expanding reporting, outreach, and easy access to treasury programs.", evidence := [ "Sierra Nevada Ally candidate profile" ] ],
-			[ axis := "public_investment", position := "Continuity candidate focused on reserves, responsible investment, stability, and financial literacy.", evidence := [ "Sierra Nevada Ally candidate profile" ] ]
+			stance(axis := "transparency_style", position := "Expanding reporting, outreach, and easy access to treasury programs.", evidence := [ "Sierra Nevada Ally candidate profile" ]),
+			stance(axis := "public_investment", position := "Continuity candidate focused on reserves, responsible investment, stability, and financial literacy.", evidence := [ "Sierra Nevada Ally candidate profile" ])
 		  ],
-		  notes := "Current deputy treasurer; continuity-and-capacity candidate with the broadest institutional Democratic and labor-progressive coalition in Blue Voter Guide." ],
+		  notes := "Current deputy treasurer; continuity-and-capacity candidate with the broadest institutional Democratic and labor-progressive coalition in Blue Voter Guide."),
 
-		// ---- Attorney General ----
-		[ office := "Attorney General", name := "Nicole Cannizzaro", confidence := "high", status := "active",
-		  scores := [ public_investment := 7, growth_governance := 6, housing_intervention := 7, worker_power := 8, civil_rights := 10, safety_model := 9, transparency_style := 6 ],
+		candidate(office := "Attorney General", name := "Nicole Cannizzaro", confidence := "high", status := "active",
+		  scores := scores(public_investment := 7, growth_governance := 6, housing_intervention := 7, worker_power := 8, civil_rights := 10, safety_model := 9, transparency_style := 6),
 		  stances := [
-			[ axis := "safety_model", position := "Prosecutor-style public safety emphasis, including trafficking, ghost guns, online child protection, and fraud.", evidence := [ "Cannizzaro campaign issue pages", "KRNV AG race overview" ] ],
-			[ axis := "civil_rights", position := "Very strong abortion, IVF, birth-control, voting-rights, and anti-discrimination posture.", evidence := [ "Cannizzaro campaign issue pages" ] ]
+			stance(axis := "safety_model", position := "Prosecutor-style public safety emphasis, including trafficking, ghost guns, online child protection, and fraud.", evidence := [ "Cannizzaro campaign issue pages", "KRNV AG race overview" ]),
+			stance(axis := "civil_rights", position := "Very strong abortion, IVF, birth-control, voting-rights, and anti-discrimination posture.", evidence := [ "Cannizzaro campaign issue pages" ])
 		  ],
-		  notes := "Strongly rights-forward and labor/consumer-protective; clearest prosecutor/public-safety institutionalist in the Democratic statewide field." ],
+		  notes := "Strongly rights-forward and labor/consumer-protective; clearest prosecutor/public-safety institutionalist in the Democratic statewide field."),
 
-		[ office := "Attorney General", name := "Zach Conine", confidence := "high", status := "active",
-		  scores := [ public_investment := 7, growth_governance := 6, housing_intervention := 7, worker_power := 10, civil_rights := 10, safety_model := 6, transparency_style := 9 ],
+		candidate(office := "Attorney General", name := "Zach Conine", confidence := "high", status := "active",
+		  scores := scores(public_investment := 7, growth_governance := 6, housing_intervention := 7, worker_power := 10, civil_rights := 10, safety_model := 6, transparency_style := 9),
 		  stances := [
-			[ axis := "worker_power", position := "Would create a Division of Workers' Rights in the AG's office to pursue wage theft, misclassification, and labor-law enforcement.", evidence := [ "Conine priorities page", "Conine workers page" ] ],
-			[ axis := "transparency_style", position := "Explicit anti-corruption and donor-disclosure agenda.", evidence := [ "Conine priorities page" ] ]
+			stance(axis := "worker_power", position := "Would create a Division of Workers' Rights in the AG's office to pursue wage theft, misclassification, and labor-law enforcement.", evidence := [ "Conine priorities page", "Conine workers page" ]),
+			stance(axis := "transparency_style", position := "Explicit anti-corruption and donor-disclosure agenda.", evidence := [ "Conine priorities page" ])
 		  ],
-		  notes := "Overlaps Cannizzaro on civil rights but moves further toward labor-enforcement and anti-corruption reform." ],
+		  notes := "Overlaps Cannizzaro on civil rights but moves further toward labor-enforcement and anti-corruption reform."),
 
-		// ---- State Controller ----
-		[ office := "State Controller", name := "Michael MacDougall", confidence := "medium", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "State Controller", name := "Michael MacDougall", confidence := "medium", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [
-			[ axis := "transparency_style", position := "Wants to fix Nevada's late audit process, publish a more readable 'people's audit', and collect back taxes more aggressively.", evidence := [ "MacDougall campaign material" ] ],
-			[ axis := "public_investment", position := "Links fiscal oversight to affordability and fully funded services; would use the controller's transportation-board role to improve transit conditions.", evidence := [ "MacDougall campaign material" ] ]
+			stance(axis := "transparency_style", position := "Wants to fix Nevada's late audit process, publish a more readable 'people's audit', and collect back taxes more aggressively.", evidence := [ "MacDougall campaign material" ]),
+			stance(axis := "public_investment", position := "Links fiscal oversight to affordability and fully funded services; would use the controller's transportation-board role to improve transit conditions.", evidence := [ "MacDougall campaign material" ])
 		  ],
-		  notes := "Only controller candidate the report would score with confidence on substance, but the prose gives no explicit 7-number tuple, so axis scores stay null while documented stances are preserved." ],
+		  notes := "Only controller candidate the report would score with confidence on substance, but the prose gives no explicit 7-number tuple, so axis scores stay null while documented stances are preserved."),
 
-		[ office := "State Controller", name := "Robert K. Blackstock", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "State Controller", name := "Robert K. Blackstock", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [],
-		  notes := "Shows some organized education-and-labor-adjacent support in Blue Voter Guide, but not enough explicit platform detail to score confidently. Left null." ],
+		  notes := "Shows some organized education-and-labor-adjacent support in Blue Voter Guide, but not enough explicit platform detail to score confidently. Left null."),
 
-		[ office := "State Controller", name := "Robert Tolle", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "State Controller", name := "Robert Tolle", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [],
-		  notes := "Public issue record even thinner than Blackstock's. Left null." ],
+		  notes := "Public issue record even thinner than Blackstock's. Left null."),
 
-		// ---- U.S. House NV-02 (Dem primary) ----
-		[ office := "U.S. House NV-02 (Dem primary)", name := "Teresa Benitez-Thompson", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "U.S. House NV-02 (Dem primary)", name := "Teresa Benitez-Thompson", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [
-			[ axis := "public_investment", position := "Framed affordability around protecting SNAP, Medicaid, and other safety-net benefits from federal cuts.", evidence := [ "KRNV CD2 race overview" ] ]
+			stance(axis := "public_investment", position := "Framed affordability around protecting SNAP, Medicaid, and other safety-net benefits from federal cuts.", evidence := [ "KRNV CD2 race overview" ])
 		  ],
-		  notes := "Named with a position cluster but no explicit numeric score; axes left null." ],
+		  notes := "Named with a position cluster but no explicit numeric score; axes left null."),
 
-		[ office := "U.S. House NV-02 (Dem primary)", name := "Kathy Durham", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "U.S. House NV-02 (Dem primary)", name := "Kathy Durham", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [
-			[ axis := "public_investment", position := "Argued consumer prices are being pushed up by billionaire tax breaks and corporate concentration.", evidence := [ "KRNV CD2 race overview" ] ]
+			stance(axis := "public_investment", position := "Argued consumer prices are being pushed up by billionaire tax breaks and corporate concentration.", evidence := [ "KRNV CD2 race overview" ])
 		  ],
-		  notes := "Named with a position cluster but no explicit numeric score; axes left null." ],
+		  notes := "Named with a position cluster but no explicit numeric score; axes left null."),
 
-		[ office := "U.S. House NV-02 (Dem primary)", name := "Gamaliel 'Gamy' Enriquez", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "U.S. House NV-02 (Dem primary)", name := "Gamaliel 'Gamy' Enriquez", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [
-			[ axis := "public_investment", position := "Most explicitly redistributive: calls for universal basic income, baby bonds, child-care investment, and higher taxes on large firms and extractive industries.", evidence := [ "KRNV CD2 race overview" ] ]
+			stance(axis := "public_investment", position := "Most explicitly redistributive: calls for universal basic income, baby bonds, child-care investment, and higher taxes on large firms and extractive industries.", evidence := [ "KRNV CD2 race overview" ])
 		  ],
-		  notes := "Named as among the most economically interventionist in the field but with no explicit numeric score; axes left null." ],
+		  notes := "Named as among the most economically interventionist in the field but with no explicit numeric score; axes left null."),
 
-		[ office := "U.S. House NV-02 (Dem primary)", name := "Matthew Fonken", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "U.S. House NV-02 (Dem primary)", name := "Matthew Fonken", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [
-			[ axis := "civil_rights", position := "Emphasized defending health care from federal rollback.", evidence := [ "KRNV CD2 race overview" ] ]
+			stance(axis := "civil_rights", position := "Emphasized defending health care from federal rollback.", evidence := [ "KRNV CD2 race overview" ])
 		  ],
-		  notes := "Named with a position cluster but no explicit numeric score; axes left null." ],
+		  notes := "Named with a position cluster but no explicit numeric score; axes left null."),
 
-		[ office := "U.S. House NV-02 (Dem primary)", name := "Mark Jolle", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "U.S. House NV-02 (Dem primary)", name := "Mark Jolle", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [
-			[ axis := "public_investment", position := "Argued for big public infrastructure, including rail.", evidence := [ "KRNV CD2 race overview" ] ]
+			stance(axis := "public_investment", position := "Argued for big public infrastructure, including rail.", evidence := [ "KRNV CD2 race overview" ])
 		  ],
-		  notes := "Named with a position cluster but no explicit numeric score; axes left null." ],
+		  notes := "Named with a position cluster but no explicit numeric score; axes left null."),
 
-		[ office := "U.S. House NV-02 (Dem primary)", name := "Greg Kidd", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "U.S. House NV-02 (Dem primary)", name := "Greg Kidd", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [
-			[ axis := "public_investment", position := "Led with Medicare for All.", evidence := [ "KRNV CD2 race overview" ] ]
+			stance(axis := "public_investment", position := "Led with Medicare for All.", evidence := [ "KRNV CD2 race overview" ])
 		  ],
-		  notes := "Named as high public-investment due to Medicare for All but with no explicit numeric score; axes left null." ],
+		  notes := "Named as high public-investment due to Medicare for All but with no explicit numeric score; axes left null."),
 
-		[ office := "U.S. House NV-02 (Dem primary)", name := "Johnny Kerns", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "U.S. House NV-02 (Dem primary)", name := "Johnny Kerns", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [
-			[ axis := "public_investment", position := "Clearest fiscal hawk in the field; argued chronic federal deficits worsen inflation and housing pressures.", evidence := [ "KRNV CD2 race overview" ] ]
+			stance(axis := "public_investment", position := "Clearest fiscal hawk in the field; argued chronic federal deficits worsen inflation and housing pressures.", evidence := [ "KRNV CD2 race overview" ])
 		  ],
-		  notes := "Flagged as the clearest low-public-investment / fiscal-restraint outlier but with no explicit numeric score; axes left null." ],
+		  notes := "Flagged as the clearest low-public-investment / fiscal-restraint outlier but with no explicit numeric score; axes left null."),
 
-		[ office := "U.S. House NV-02 (Dem primary)", name := "Morgan Wadsworth", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "U.S. House NV-02 (Dem primary)", name := "Morgan Wadsworth", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [
-			[ axis := "public_investment", position := "Anti-establishment People's Democrats lane; criticized deportation-heavy federal policy and tariffs as direct cost-of-living drivers.", evidence := [ "KRNV CD2 race overview" ] ]
+			stance(axis := "public_investment", position := "Anti-establishment People's Democrats lane; criticized deportation-heavy federal policy and tariffs as direct cost-of-living drivers.", evidence := [ "KRNV CD2 race overview" ])
 		  ],
-		  notes := "Populist-progressive insurgent; named but no explicit numeric score; axes left null." ],
+		  notes := "Populist-progressive insurgent; named but no explicit numeric score; axes left null."),
 
-		[ office := "U.S. House NV-02 (Dem primary)", name := "Josh Hebert", confidence := "none", status := "withdrawn",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "U.S. House NV-02 (Dem primary)", name := "Josh Hebert", confidence := "none", status := "withdrawn",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [
-			[ axis := "public_investment", position := "Anti-establishment People's Democrats lane; criticized deportation-heavy federal policy and tariffs as cost-of-living drivers.", evidence := [ "KRNV CD2 race overview" ] ]
+			stance(axis := "public_investment", position := "Anti-establishment People's Democrats lane; criticized deportation-heavy federal policy and tariffs as cost-of-living drivers.", evidence := [ "KRNV CD2 race overview" ])
 		  ],
-		  notes := "Withdrew after the deadline but remains on the ballot; do not score." ],
+		  notes := "Withdrew after the deadline but remains on the ballot; do not score."),
 
-		[ office := "U.S. House NV-02 (Dem primary)", name := "Gerold Gorman", confidence := "none", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "U.S. House NV-02 (Dem primary)", name := "Gerold Gorman", confidence := "none", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [],
-		  notes := "Much thinner publicly indexed issue footprint; left null." ],
+		  notes := "Much thinner publicly indexed issue footprint; left null."),
 
-		[ office := "U.S. House NV-02 (Dem primary)", name := "Samuel White", confidence := "none", status := "withdrawn",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "U.S. House NV-02 (Dem primary)", name := "Samuel White", confidence := "none", status := "withdrawn",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [],
-		  notes := "Thin issue footprint and later withdrew while still remaining on the ballot; do not score." ],
+		  notes := "Thin issue footprint and later withdrew while still remaining on the ballot; do not score."),
 
-		// ---- Reno Mayor ----
-		[ office := "Reno Mayor", name := "Kate Marshall", confidence := "high", status := "active",
-		  scores := [ public_investment := 6, growth_governance := 6, housing_intervention := 6, worker_power := 7, civil_rights := 5, safety_model := 6, transparency_style := 6 ],
+		candidate(office := "Reno Mayor", name := "Kate Marshall", confidence := "high", status := "active",
+		  scores := scores(public_investment := 6, growth_governance := 6, housing_intervention := 6, worker_power := 7, civil_rights := 5, safety_model := 6, transparency_style := 6),
 		  stances := [
-			[ axis := "worker_power", position := "Coalition-backed mainstream progressive/managerial candidate with Northern Nevada labor, education, gun-safety, women's-rights, Latino, Native, environmental, and progressive support.", evidence := [ "Blue Voter Guide endorsements", "KRNV Reno mayor coverage" ] ]
+			stance(axis := "worker_power", position := "Coalition-backed mainstream progressive/managerial candidate with Northern Nevada labor, education, gun-safety, women's-rights, Latino, Native, environmental, and progressive support.", evidence := [ "Blue Voter Guide endorsements", "KRNV Reno mayor coverage" ])
 		  ],
-		  notes := "Clearest coalition-backed mainstream progressive/managerial candidate; placement from coalition endorsements and a conventional Democratic governance profile." ],
+		  notes := "Clearest coalition-backed mainstream progressive/managerial candidate; placement from coalition endorsements and a conventional Democratic governance profile."),
 
-		[ office := "Reno Mayor", name := "Devon Reese", confidence := "high", status := "active",
-		  scores := [ public_investment := 6, growth_governance := 7, housing_intervention := 6, worker_power := 6, civil_rights := 5, safety_model := 7, transparency_style := 6 ],
+		candidate(office := "Reno Mayor", name := "Devon Reese", confidence := "high", status := "active",
+		  scores := scores(public_investment := 6, growth_governance := 7, housing_intervention := 6, worker_power := 6, civil_rights := 5, safety_model := 7, transparency_style := 6),
 		  stances := [
-			[ axis := "growth_governance", position := "Emphasizes solving problems locally, affordable senior housing, and willingness to revisit choices such as data-center approvals when community input changes.", evidence := [ "Reese campaign material", "KRNV Reno mayor coverage" ] ]
+			stance(axis := "growth_governance", position := "Emphasizes solving problems locally, affordable senior housing, and willingness to revisit choices such as data-center approvals when community input changes.", evidence := [ "Reese campaign material", "KRNV Reno mayor coverage" ])
 		  ],
-		  notes := "Slightly higher on managed-growth/community-response than Marshall because of his public argument that leaders must listen and sometimes change course." ],
+		  notes := "Slightly higher on managed-growth/community-response than Marshall because of his public argument that leaders must listen and sometimes change course."),
 
-		[ office := "Reno Mayor", name := "Eddie Lorton", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "Reno Mayor", name := "Eddie Lorton", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [
-			[ axis := "civil_rights", position := "Identifiable mainly as a conservative/right-leaning-backed mayoral option rather than part of the labor-progressive ecosystem; report says he should sit much lower on worker-power, civil-rights, and environmental-governance scales.", evidence := [ "Reno mayor endorsement listings" ] ]
+			stance(axis := "civil_rights", position := "Identifiable mainly as a conservative/right-leaning-backed mayoral option rather than part of the labor-progressive ecosystem; report says he should sit much lower on worker-power, civil-rights, and environmental-governance scales.", evidence := [ "Reno mayor endorsement listings" ])
 		  ],
-		  notes := "Conservative-leaning; report describes a directional placement (lower on worker-power/civil-rights/environment) but gives no explicit numeric score. Left null pending more issue evidence." ],
+		  notes := "Conservative-leaning; report describes a directional placement (lower on worker-power/civil-rights/environment) but gives no explicit numeric score. Left null pending more issue evidence."),
 
-		[ office := "Reno Mayor", name := "Tim Ross", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "Reno Mayor", name := "Tim Ross", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [
-			[ axis := "safety_model", position := "Easier to place by governance style than platform; coverage emphasizes his law-enforcement background and an order-and-management frame.", evidence := [ "Reno mayor coverage" ] ]
+			stance(axis := "safety_model", position := "Easier to place by governance style than platform; coverage emphasizes his law-enforcement background and an order-and-management frame.", evidence := [ "Reno mayor coverage" ])
 		  ],
-		  notes := "Placeable by governance style only; no detailed published platform and no explicit numeric score. Left null." ],
+		  notes := "Placeable by governance style only; no detailed published platform and no explicit numeric score. Left null."),
 
-		[ office := "Reno Mayor", name := "Corinthia Yancey", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "Reno Mayor", name := "Corinthia Yancey", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [
-			[ axis := "transparency_style", position := "Public rhetoric emphasizes an independent and community-first posture.", evidence := [ "Reno mayor coverage" ] ]
+			stance(axis := "transparency_style", position := "Public rhetoric emphasizes an independent and community-first posture.", evidence := [ "Reno mayor coverage" ])
 		  ],
-		  notes := "Substantive policy record currently indexed is too thin for high-confidence scoring. Left null." ],
+		  notes := "Substantive policy record currently indexed is too thin for high-confidence scoring. Left null."),
 
-		[ office := "Reno Mayor", name := "Greg Nuttle", confidence := "none", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "Reno Mayor", name := "Greg Nuttle", confidence := "none", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [],
-		  notes := "Public issue record too sparse for anything beyond low-confidence placement; KRNV reported he did not respond to multiple requests. Left null." ],
+		  notes := "Public issue record too sparse for anything beyond low-confidence placement; KRNV reported he did not respond to multiple requests. Left null."),
 
-		[ office := "Reno Mayor", name := "Jesse Razo", confidence := "none", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "Reno Mayor", name := "Jesse Razo", confidence := "none", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [],
-		  notes := "Public issue record too sparse; KRNV reported he did not respond to multiple requests. Left null." ],
+		  notes := "Public issue record too sparse; KRNV reported he did not respond to multiple requests. Left null."),
 
-		[ office := "Reno Mayor", name := "John Wayne Zink", confidence := "none", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "Reno Mayor", name := "John Wayne Zink", confidence := "none", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [],
-		  notes := "Public issue record too incomplete; KRNV reported he missed the scheduled interview slot. Left null." ],
+		  notes := "Public issue record too incomplete; KRNV reported he missed the scheduled interview slot. Left null."),
 
-		// ---- Reno City Council Ward 2 (open seat; nonpartisan) ----
-		[ office := "Reno City Council Ward 2", name := "Matt Johnson", confidence := "high", status := "active",
-		  scores := [ public_investment := none, growth_governance := 7, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := 8 ],
+		candidate(office := "Reno City Council Ward 2", name := "Matt Johnson", confidence := "high", status := "active",
+		  scores := scores(public_investment := none, growth_governance := 7, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := 8),
 		  stances := [
-			[ axis := "growth_governance", position := "Rejects both a reflexive no-growth stance and 'unchecked growth at any cost' — wants faster, more flexible approvals only for projects that improve affordability, equity and long-term community benefit, and limits for those that do not.", evidence := [ "mattforreno.com / issues", "Sierra Nevada Ally questionnaire", "This Is Reno candidate Q&A (Apr 2026)" ] ],
-			[ axis := "transparency_style", position := "Says too many Reno decisions happen behind closed doors under well-funded special-interest influence; proposes monthly listening sessions, plain-language vote explanations, and self-funds with small-dollar contributions.", evidence := [ "mattforreno.com / issues", "Sierra Nevada Ally questionnaire", "This Is Reno candidate profile (Apr 2026)" ] ],
-			[ axis := "public_investment", position := "Calls Reno's budget a serious problem; would examine property-tax reform and start cost-cutting with upper management and duplication before frontline services, while still investing in green infrastructure and downtown redevelopment with clear public benefit.", evidence := [ "mattforreno.com / issues", "This Is Reno candidate Q&A (Apr 2026)" ] ]
+			stance(axis := "growth_governance", position := "Rejects both a reflexive no-growth stance and 'unchecked growth at any cost' — wants faster, more flexible approvals only for projects that improve affordability, equity and long-term community benefit, and limits for those that do not.", evidence := [ "mattforreno.com / issues", "Sierra Nevada Ally questionnaire", "This Is Reno candidate Q&A (Apr 2026)" ]),
+			stance(axis := "transparency_style", position := "Says too many Reno decisions happen behind closed doors under well-funded special-interest influence; proposes monthly listening sessions, plain-language vote explanations, and self-funds with small-dollar contributions.", evidence := [ "mattforreno.com / issues", "Sierra Nevada Ally questionnaire", "This Is Reno candidate profile (Apr 2026)" ]),
+			stance(axis := "public_investment", position := "Calls Reno's budget a serious problem; would examine property-tax reform and start cost-cutting with upper management and duplication before frontline services, while still investing in green infrastructure and downtown redevelopment with clear public benefit.", evidence := [ "mattforreno.com / issues", "This Is Reno candidate Q&A (Apr 2026)" ])
 		  ],
-		  notes := "Open seat (Naomi Duerr termed out). Endorsed by former councilmember Jenny Brekhus. Direction confirmed across his issues page, a Sierra Nevada Ally questionnaire, and This Is Reno coverage." ],
+		  notes := "Open seat (Naomi Duerr termed out). Endorsed by former councilmember Jenny Brekhus. Direction confirmed across his issues page, a Sierra Nevada Ally questionnaire, and This Is Reno coverage."),
 
-		[ office := "Reno City Council Ward 2", name := "Vanessa Vaupel", confidence := "high", status := "active",
-		  scores := [ public_investment := 7, growth_governance := 8, housing_intervention := none, worker_power := 7, civil_rights := none, safety_model := none, transparency_style := 8 ],
+		candidate(office := "Reno City Council Ward 2", name := "Vanessa Vaupel", confidence := "high", status := "active",
+		  scores := scores(public_investment := 7, growth_governance := 8, housing_intervention := none, worker_power := 7, civil_rights := none, safety_model := none, transparency_style := 8),
 		  stances := [
-			[ axis := "growth_governance", position := "Stop approving projects first and worrying about consequences later: infrastructure, stormwater, public safety, schools and green space in the discussion before approval, with consistent water-use, traffic and neighborhood-fit standards and a high public-benefit bar for tax incentives; supports vacancy taxes.", evidence := [ "votewithvanessa.com / issues", "This Is Reno candidate Q&A (May 2026)" ] ],
-			[ axis := "transparency_style", position := "Wants large decisions tracked through implementation with public reporting and a consistent 'what does the community get in return?' test for every land-use or subsidy request, so residents can see who benefits.", evidence := [ "votewithvanessa.com / issues", "This Is Reno candidate Q&A (May 2026)" ] ],
-			[ axis := "public_investment", position := "Frames tree canopy, walkability, air quality, stormwater, road maintenance and public-safety staffing as investments that cost less handled early; favors pursuing Reno's fair share of tax distributions and federal grants over cutting frontline workers.", evidence := [ "votewithvanessa.com / issues", "This Is Reno candidate Q&A (May 2026)" ] ],
-			[ axis := "worker_power", position := "Rejects the idea that city workers are 'fleecing' Reno, opposes stripping bargaining rights, and argues local governments need fairer revenue to pay living wages; broadly endorsed by labor.", evidence := [ "This Is Reno candidate Q&A (May 2026)", "votewithvanessa.com / endorsements", "Northern Nevada Central Labor Council 2026 endorsements (nnclc.org)" ] ]
+			stance(axis := "growth_governance", position := "Stop approving projects first and worrying about consequences later: infrastructure, stormwater, public safety, schools and green space in the discussion before approval, with consistent water-use, traffic and neighborhood-fit standards and a high public-benefit bar for tax incentives; supports vacancy taxes.", evidence := [ "votewithvanessa.com / issues", "This Is Reno candidate Q&A (May 2026)" ]),
+			stance(axis := "transparency_style", position := "Wants large decisions tracked through implementation with public reporting and a consistent 'what does the community get in return?' test for every land-use or subsidy request, so residents can see who benefits.", evidence := [ "votewithvanessa.com / issues", "This Is Reno candidate Q&A (May 2026)" ]),
+			stance(axis := "public_investment", position := "Frames tree canopy, walkability, air quality, stormwater, road maintenance and public-safety staffing as investments that cost less handled early; favors pursuing Reno's fair share of tax distributions and federal grants over cutting frontline workers.", evidence := [ "votewithvanessa.com / issues", "This Is Reno candidate Q&A (May 2026)" ]),
+			stance(axis := "worker_power", position := "Rejects the idea that city workers are 'fleecing' Reno, opposes stripping bargaining rights, and argues local governments need fairer revenue to pay living wages; broadly endorsed by labor.", evidence := [ "This Is Reno candidate Q&A (May 2026)", "votewithvanessa.com / endorsements", "Northern Nevada Central Labor Council 2026 endorsements (nnclc.org)" ])
 		  ],
-		  notes := "Open seat. Former VA Chief of Pharmacy; endorsed by outgoing councilmember Naomi Duerr and by a broad labor coalition (NNCLC/AFL-CIO, SEIU 1107, Teamsters, Culinary 226, IATSE, Reno Firefighters). Confirmed across her issues page and This Is Reno coverage." ],
+		  notes := "Open seat. Former VA Chief of Pharmacy; endorsed by outgoing councilmember Naomi Duerr and by a broad labor coalition (NNCLC/AFL-CIO, SEIU 1107, Teamsters, Culinary 226, IATSE, Reno Firefighters). Confirmed across her issues page and This Is Reno coverage."),
 
-		[ office := "Reno City Council Ward 2", name := "Summer Pellett", confidence := "medium", status := "active",
-		  scores := [ public_investment := none, growth_governance := 4, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := 8, transparency_style := none ],
+		candidate(office := "Reno City Council Ward 2", name := "Summer Pellett", confidence := "medium", status := "active",
+		  scores := scores(public_investment := none, growth_governance := 4, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := 8, transparency_style := none),
 		  stances := [
-			[ axis := "growth_governance", position := "Planner-style, process-friendly growth: make downtown development easier and more predictable through streamlined approvals and targeted incentives, especially mixed-use/community-benefit projects; sees developers as vital partners responding to real demand.", evidence := [ "This Is Reno candidate Q&A (Apr 2026)", "KOLO election coverage" ] ],
-			[ axis := "safety_model", position := "Strong institutional public-safety emphasis: officer recruitment and retention, lower response times, and proud of law-enforcement / Public Safety Alliance of Nevada support.", evidence := [ "This Is Reno candidate Q&A (Apr 2026)", "KOLO election coverage" ] ],
-			[ axis := "public_investment", position := "Fiscal management and modernization: invest in technology, reduce redundancies, line-by-line spending reviews, and avoid indirect fee increases that shift costs to residents.", evidence := [ "This Is Reno candidate Q&A (Apr 2026)", "KOLO election coverage" ] ]
+			stance(axis := "growth_governance", position := "Planner-style, process-friendly growth: make downtown development easier and more predictable through streamlined approvals and targeted incentives, especially mixed-use/community-benefit projects; sees developers as vital partners responding to real demand.", evidence := [ "This Is Reno candidate Q&A (Apr 2026)", "KOLO election coverage" ]),
+			stance(axis := "safety_model", position := "Strong institutional public-safety emphasis: officer recruitment and retention, lower response times, and proud of law-enforcement / Public Safety Alliance of Nevada support.", evidence := [ "This Is Reno candidate Q&A (Apr 2026)", "KOLO election coverage" ]),
+			stance(axis := "public_investment", position := "Fiscal management and modernization: invest in technology, reduce redundancies, line-by-line spending reviews, and avoid indirect fee increases that shift costs to residents.", evidence := [ "This Is Reno candidate Q&A (Apr 2026)", "KOLO election coverage" ])
 		  ],
-		  notes := "Former Sparks city planner and union general-contracting COO; the most development/process-friendly and most institutionally pro-law-enforcement of the Ward 2 field. Endorsed by the Washoe County Republican Party and the Public Safety Alliance of Nevada (Sheriff Deputies)." ],
+		  notes := "Former Sparks city planner and union general-contracting COO; the most development/process-friendly and most institutionally pro-law-enforcement of the Ward 2 field. Endorsed by the Washoe County Republican Party and the Public Safety Alliance of Nevada (Sheriff Deputies)."),
 
-		[ office := "Reno City Council Ward 2", name := "Ian Luetkehans", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "Reno City Council Ward 2", name := "Ian Luetkehans", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [
-			[ axis := "housing_intervention", position := "Wants more low-cost housing and would tax owners of empty housing that could shelter homeless people.", evidence := [ "This Is Reno candidate Q&A (2026)" ] ],
-			[ axis := "worker_power", position := "Pro-union framing — says unions are important to reducing wealth and income inequality and that legislators should help cities in compensation negotiations.", evidence := [ "This Is Reno candidate Q&A (2026)" ] ],
-			[ axis := "safety_model", position := "Proposes 'more armed citizens,' more neighborhood watches, and deputizing locals to respond to policing shortfalls.", evidence := [ "This Is Reno candidate Q&A (2026)" ] ]
+			stance(axis := "housing_intervention", position := "Wants more low-cost housing and would tax owners of empty housing that could shelter homeless people.", evidence := [ "This Is Reno candidate Q&A (2026)" ]),
+			stance(axis := "worker_power", position := "Pro-union framing — says unions are important to reducing wealth and income inequality and that legislators should help cities in compensation negotiations.", evidence := [ "This Is Reno candidate Q&A (2026)" ]),
+			stance(axis := "safety_model", position := "Proposes 'more armed citizens,' more neighborhood watches, and deputizing locals to respond to policing shortfalls.", evidence := [ "This Is Reno candidate Q&A (2026)" ])
 		  ],
-		  notes := "Perennial candidate (prior NV-02 runs). Has a few idiosyncratic stated positions from a single questionnaire with no consistent cross-confirmation, so axes are left unscored. Active, not withdrawn." ],
+		  notes := "Perennial candidate (prior NV-02 runs). Has a few idiosyncratic stated positions from a single questionnaire with no consistent cross-confirmation, so axes are left unscored. Active, not withdrawn."),
 
-		// ---- Sparks Mayor ----
-		[ office := "Sparks Mayor", name := "Ed Lawson", confidence := "high", status := "active",
-		  scores := [ public_investment := 3, growth_governance := 2, housing_intervention := 3, worker_power := 3, civil_rights := 4, safety_model := 5, transparency_style := 4 ],
+		candidate(office := "Sparks Mayor", name := "Ed Lawson", confidence := "high", status := "active",
+		  scores := scores(public_investment := 3, growth_governance := 2, housing_intervention := 3, worker_power := 3, civil_rights := 4, safety_model := 5, transparency_style := 4),
 		  stances := [
-			[ axis := "growth_governance", position := "Strongly focused on a federal lands bill to expand developable land and on property-tax reform; presents himself as the relationships-and-experience mayor.", evidence := [ "KRNV Sparks mayor overview" ] ]
+			stance(axis := "growth_governance", position := "Strongly focused on a federal lands bill to expand developable land and on property-tax reform; presents himself as the relationships-and-experience mayor.", evidence := [ "KRNV Sparks mayor overview" ])
 		  ],
-		  notes := "Strongest low-regulation / growth-first anchor; land-release and property-tax-structure focus with a relationship-based governing style." ],
+		  notes := "Strongest low-regulation / growth-first anchor; land-release and property-tax-structure focus with a relationship-based governing style."),
 
-		[ office := "Sparks Mayor", name := "Charlene Bybee", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "Sparks Mayor", name := "Charlene Bybee", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [
-			[ axis := "transparency_style", position := "Ideologically near Lawson but differentiates on management and accountability, especially over the former city manager and former fire chief controversies.", evidence := [ "KRNV Sparks mayor overview" ] ]
+			stance(axis := "transparency_style", position := "Ideologically near Lawson but differentiates on management and accountability, especially over the former city manager and former fire chief controversies.", evidence := [ "KRNV Sparks mayor overview" ])
 		  ],
-		  notes := "Placed nearby but more accountability-oriented than Lawson, with no explicit numeric score. Left null." ],
+		  notes := "Placed nearby but more accountability-oriented than Lawson, with no explicit numeric score. Left null."),
 
-		[ office := "Sparks Mayor", name := "Diana Mackey", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "Sparks Mayor", name := "Diana Mackey", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [
-			[ axis := "public_investment", position := "Started as a one-issue (Red Hawk development) candidate, then expanded into a fiscal-structure critique centered on tax abatements and property-tax reform.", evidence := [ "KRNV Sparks mayor overview" ] ]
+			stance(axis := "public_investment", position := "Started as a one-issue (Red Hawk development) candidate, then expanded into a fiscal-structure critique centered on tax abatements and property-tax reform.", evidence := [ "KRNV Sparks mayor overview" ])
 		  ],
-		  notes := "Active, partial documentation; report gives a directional read (slightly higher on fiscal intervention) but no explicit numeric score. Left null." ],
+		  notes := "Active, partial documentation; report gives a directional read (slightly higher on fiscal intervention) but no explicit numeric score. Left null."),
 
-		[ office := "Sparks Mayor", name := "Wendi Rawson", confidence := "high", status := "active",
-		  scores := [ public_investment := 5, growth_governance := 8, housing_intervention := 4, worker_power := 4, civil_rights := 4, safety_model := 4, transparency_style := 5 ],
+		candidate(office := "Sparks Mayor", name := "Wendi Rawson", confidence := "high", status := "active",
+		  scores := scores(public_investment := 5, growth_governance := 8, housing_intervention := 4, worker_power := 4, civil_rights := 4, safety_model := 4, transparency_style := 5),
 		  stances := [
-			[ axis := "growth_governance", position := "Criticizes the lands-bill fixation and wants priorities shifted back inside city limits; argues the city's deficit reflects leadership choices and a failure to recover money owed.", evidence := [ "KRNV Sparks mayor overview" ] ]
+			stance(axis := "growth_governance", position := "Criticizes the lands-bill fixation and wants priorities shifted back inside city limits; argues the city's deficit reflects leadership choices and a failure to recover money owed.", evidence := [ "KRNV Sparks mayor overview" ])
 		  ],
-		  notes := "Strongest change-direction / rebalance-priorities anchor; highest on growth skepticism in the Sparks field." ],
+		  notes := "Strongest change-direction / rebalance-priorities anchor; highest on growth skepticism in the Sparks field."),
 
-		// ---- Sparks City Council Ward 2 (nonpartisan) ----
-		[ office := "Sparks City Council Ward 2", name := "Dian VanderWell", confidence := "high", status := "active",
-		  scores := [ public_investment := 4, growth_governance := 7, housing_intervention := none, worker_power := 7, civil_rights := none, safety_model := 8, transparency_style := none ],
+		candidate(office := "Sparks City Council Ward 2", name := "Dian VanderWell", confidence := "high", status := "active",
+		  scores := scores(public_investment := 4, growth_governance := 7, housing_intervention := none, worker_power := 7, civil_rights := none, safety_model := 8, transparency_style := none),
 		  stances := [
-			[ axis := "safety_model", position := "Refuses cuts to frontline police, fire and emergency response, calling public safety the foundation of stable neighborhoods.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)" ] ],
-			[ axis := "growth_governance", position := "'Smarter growth, not sprawl' — infill and mixed-use housing near transit, with mandatory traffic studies that require developers to build infrastructure fixes before approval.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)" ] ],
-			[ axis := "public_investment", position := "Cautiously supports the Sparks first-responder fee only to recover costs from insurers and non-residents, with strict guardrails against surprise bills for residents.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)", "votevanderwell.com" ] ],
-			[ axis := "worker_power", position := "Endorsed by the AFL-CIO (Northern Nevada Central Labor Council) and Culinary Union Local 226.", evidence := [ "Northern Nevada Central Labor Council 2026 endorsements (nnclc.org)", "Culinary Union Local 226 2026 endorsements" ] ]
+			stance(axis := "safety_model", position := "Refuses cuts to frontline police, fire and emergency response, calling public safety the foundation of stable neighborhoods.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)" ]),
+			stance(axis := "growth_governance", position := "'Smarter growth, not sprawl' — infill and mixed-use housing near transit, with mandatory traffic studies that require developers to build infrastructure fixes before approval.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)" ]),
+			stance(axis := "public_investment", position := "Cautiously supports the Sparks first-responder fee only to recover costs from insurers and non-residents, with strict guardrails against surprise bills for residents.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)", "votevanderwell.com" ]),
+			stance(axis := "worker_power", position := "Endorsed by the AFL-CIO (Northern Nevada Central Labor Council) and Culinary Union Local 226.", evidence := [ "Northern Nevada Central Labor Council 2026 endorsements (nnclc.org)", "Culinary Union Local 226 2026 endorsements" ])
 		  ],
-		  notes := "Incumbent (appointed 2020, elected 2022) seeking re-election; longtime regional-planning figure (TMRPA, TMWA)." ],
+		  notes := "Incumbent (appointed 2020, elected 2022) seeking re-election; longtime regional-planning figure (TMRPA, TMWA)."),
 
-		[ office := "Sparks City Council Ward 2", name := "Jamie O'Connell", confidence := "high", status := "active",
-		  scores := [ public_investment := 2, growth_governance := 7, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := 7, transparency_style := 7 ],
+		candidate(office := "Sparks City Council Ward 2", name := "Jamie O'Connell", confidence := "high", status := "active",
+		  scores := scores(public_investment := 2, growth_governance := 7, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := 7, transparency_style := 7),
 		  stances := [
-			[ axis := "public_investment", position := "Vehemently opposes the first-responder fee; says the city should optimize its existing budget rather than charge residents during emergencies, which could deter 911 calls.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)" ] ],
-			[ axis := "growth_governance", position := "Infrastructure before development — plan and fund infrastructure before approving large projects; require developers to fund traffic improvements; account for long-term water sustainability and stop building beyond what the city can support.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)", "sparkswithyou.com", "Our Town Reno candidate interview (Mar 2026)" ] ],
-			[ axis := "safety_model", position := "Maintains strong support for police, fire and EMS staffing so response times do not degrade as the city grows.", evidence := [ "sparkswithyou.com" ] ],
-			[ axis := "transparency_style", position := "Wants community connection and 'open transparency' with constant interaction so residents know what city leaders are doing.", evidence := [ "sparkswithyou.com", "Our Town Reno candidate interview (Mar 2026)" ] ]
+			stance(axis := "public_investment", position := "Vehemently opposes the first-responder fee; says the city should optimize its existing budget rather than charge residents during emergencies, which could deter 911 calls.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)" ]),
+			stance(axis := "growth_governance", position := "Infrastructure before development — plan and fund infrastructure before approving large projects; require developers to fund traffic improvements; account for long-term water sustainability and stop building beyond what the city can support.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)", "sparkswithyou.com", "Our Town Reno candidate interview (Mar 2026)" ]),
+			stance(axis := "safety_model", position := "Maintains strong support for police, fire and EMS staffing so response times do not degrade as the city grows.", evidence := [ "sparkswithyou.com" ]),
+			stance(axis := "transparency_style", position := "Wants community connection and 'open transparency' with constant interaction so residents know what city leaders are doing.", evidence := [ "sparkswithyou.com", "Our Town Reno candidate interview (Mar 2026)" ])
 		  ],
-		  notes := "First run for office; financial/billing background; runs on anti-fee, infrastructure-gating populism." ],
+		  notes := "First run for office; financial/billing background; runs on anti-fee, infrastructure-gating populism."),
 
-		[ office := "Sparks City Council Ward 2", name := "Hunter W. Rand", confidence := "high", status := "active",
-		  scores := [ public_investment := 5, growth_governance := 8, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := 8 ],
+		candidate(office := "Sparks City Council Ward 2", name := "Hunter W. Rand", confidence := "high", status := "active",
+		  scores := scores(public_investment := 5, growth_governance := 8, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := 8),
 		  stances := [
-			[ axis := "growth_governance", position := "Halt development that outpaces infrastructure; opposes lobbyist-driven zoning amendments; insists on long-term planning that binds developers to community-first outcomes.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)", "sparkstogether.com" ] ],
-			[ axis := "transparency_style", position := "Demands data-driven government accountability, including independent audits of municipal public-safety surveillance technology (e.g. ShotSpotter, license-plate readers) and an end to grant-funded systems that become taxpayer liabilities.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)", "sparkstogether.com" ] ],
-			[ axis := "public_investment", position := "Conditionally supports the first-responder fee to recover costs from private insurers, but demands no balance billing and exemptions for students and low-income residents.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)" ] ]
+			stance(axis := "growth_governance", position := "Halt development that outpaces infrastructure; opposes lobbyist-driven zoning amendments; insists on long-term planning that binds developers to community-first outcomes.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)", "sparkstogether.com" ]),
+			stance(axis := "transparency_style", position := "Demands data-driven government accountability, including independent audits of municipal public-safety surveillance technology (e.g. ShotSpotter, license-plate readers) and an end to grant-funded systems that become taxpayer liabilities.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)", "sparkstogether.com" ]),
+			stance(axis := "public_investment", position := "Conditionally supports the first-responder fee to recover costs from private insurers, but demands no balance billing and exemptions for students and low-income residents.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)" ])
 		  ],
-		  notes := "Former teacher and software developer; runs under the United States Pirate Party banner with a civil-liberties / algorithmic-accountability focus." ],
+		  notes := "Former teacher and software developer; runs under the United States Pirate Party banner with a civil-liberties / algorithmic-accountability focus."),
 
-		[ office := "Sparks City Council Ward 2", name := "Anthony 'Tony' Goulet", confidence := "none", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "Sparks City Council Ward 2", name := "Anthony 'Tony' Goulet", confidence := "none", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [],
-		  notes := "On the ballot but did not respond to the Reno Gazette-Journal candidate questionnaire and reported $0 raised; no findable platform. Left null." ],
+		  notes := "On the ballot but did not respond to the Reno Gazette-Journal candidate questionnaire and reported $0 raised; no findable platform. Left null."),
 
-		// ---- Sparks City Council Ward 4 (open seat; nonpartisan) ----
-		[ office := "Sparks City Council Ward 4", name := "Damon Harrell", confidence := "high", status := "active",
-		  scores := [ public_investment := 3, growth_governance := 7, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := 8, transparency_style := 7 ],
+		candidate(office := "Sparks City Council Ward 4", name := "Damon Harrell", confidence := "high", status := "active",
+		  scores := scores(public_investment := 3, growth_governance := 7, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := 8, transparency_style := 7),
 		  stances := [
-			[ axis := "safety_model", position := "Treats police and fire funding as untouchable core services: 'I would never cut funding for public safety.'", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)", "MyNews4 / KRNV" ] ],
-			[ axis := "growth_governance", position := "'Infrastructure first' — roads, sewer capacity and public-safety outposts must be in place before zoning is approved; growth should serve existing residents, not subsidize developer profits.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)" ] ],
-			[ axis := "public_investment", position := "Fiscal discipline: cut administrative bloat and low-impact programs rather than core services; protect taxpayers.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)" ] ],
-			[ axis := "transparency_style", position := "Runs against 'party politics' and 'political insiders,' pledging radical accessibility and a service-oriented mindset.", evidence := [ "Ballotpedia — Damon Harrell (Sparks Ward 4, 2026)", "damon-harrell.com" ] ]
+			stance(axis := "safety_model", position := "Treats police and fire funding as untouchable core services: 'I would never cut funding for public safety.'", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)", "MyNews4 / KRNV" ]),
+			stance(axis := "growth_governance", position := "'Infrastructure first' — roads, sewer capacity and public-safety outposts must be in place before zoning is approved; growth should serve existing residents, not subsidize developer profits.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)" ]),
+			stance(axis := "public_investment", position := "Fiscal discipline: cut administrative bloat and low-impact programs rather than core services; protect taxpayers.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)" ]),
+			stance(axis := "transparency_style", position := "Runs against 'party politics' and 'political insiders,' pledging radical accessibility and a service-oriented mindset.", evidence := [ "Ballotpedia — Damon Harrell (Sparks Ward 4, 2026)", "damon-harrell.com" ])
 		  ],
-		  notes := "Open seat (Charlene Bybee termed out, running for mayor). Marine Corps veteran; nonpartisan race (RGJ lists him as Republican as descriptive context)." ],
+		  notes := "Open seat (Charlene Bybee termed out, running for mayor). Marine Corps veteran; nonpartisan race (RGJ lists him as Republican as descriptive context)."),
 
-		[ office := "Sparks City Council Ward 4", name := "Adam R. Mayberry", confidence := "high", status := "active",
-		  scores := [ public_investment := 3, growth_governance := 6, housing_intervention := none, worker_power := 7, civil_rights := none, safety_model := 8, transparency_style := none ],
+		candidate(office := "Sparks City Council Ward 4", name := "Adam R. Mayberry", confidence := "high", status := "active",
+		  scores := scores(public_investment := 3, growth_governance := 6, housing_intervention := none, worker_power := 7, civil_rights := none, safety_model := 8, transparency_style := none),
 		  stances := [
-			[ axis := "public_investment", position := "Opposes the localized first-responder fee, preferring to pursue the federal GEMT Medicaid reimbursement program; frames himself as fiscally responsible, operating within means, citing school-board budget experience.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)", "adammayberry.com / issues", "Sierra Nevada Ally questionnaire" ] ],
-			[ axis := "growth_governance", position := "Growth is necessary but new development should pay its fair share — require it to cover infrastructure costs rather than shifting them onto existing residents, and not override neighborhood expectations.", evidence := [ "Sierra Nevada Ally questionnaire", "adammayberry.com / issues" ] ],
-			[ axis := "safety_model", position := "Public safety as a top city function: families and businesses deserve well-equipped first responders and a fast 911 response; will not support cutting police/fire staffing.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)", "Sierra Nevada Ally questionnaire", "MyNews4 / KRNV" ] ],
-			[ axis := "worker_power", position := "Endorsed by the AFL-CIO (Northern Nevada Central Labor Council), Culinary Union Local 226, and the Reno Firefighters Association.", evidence := [ "Northern Nevada Central Labor Council 2026 endorsements (nnclc.org)", "Reno Firefighters Association — KOLO" ] ],
-			[ axis := "transparency_style", position := "Transparency read is genuinely mixed and left unscored: he campaigns on accessibility (open office hours, regular updates, small-group meetings, clear explanations), yet his profile is the most institutional/insider in the field (school-board trustee, fire-district spokesperson, inter-agency relationships).", evidence := [ "Sierra Nevada Ally questionnaire", "adammayberry.com / issues" ] ]
+			stance(axis := "public_investment", position := "Opposes the localized first-responder fee, preferring to pursue the federal GEMT Medicaid reimbursement program; frames himself as fiscally responsible, operating within means, citing school-board budget experience.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)", "adammayberry.com / issues", "Sierra Nevada Ally questionnaire" ]),
+			stance(axis := "growth_governance", position := "Growth is necessary but new development should pay its fair share — require it to cover infrastructure costs rather than shifting them onto existing residents, and not override neighborhood expectations.", evidence := [ "Sierra Nevada Ally questionnaire", "adammayberry.com / issues" ]),
+			stance(axis := "safety_model", position := "Public safety as a top city function: families and businesses deserve well-equipped first responders and a fast 911 response; will not support cutting police/fire staffing.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)", "Sierra Nevada Ally questionnaire", "MyNews4 / KRNV" ]),
+			stance(axis := "worker_power", position := "Endorsed by the AFL-CIO (Northern Nevada Central Labor Council), Culinary Union Local 226, and the Reno Firefighters Association.", evidence := [ "Northern Nevada Central Labor Council 2026 endorsements (nnclc.org)", "Reno Firefighters Association — KOLO" ]),
+			stance(axis := "transparency_style", position := "Transparency read is genuinely mixed and left unscored: he campaigns on accessibility (open office hours, regular updates, small-group meetings, clear explanations), yet his profile is the most institutional/insider in the field (school-board trustee, fire-district spokesperson, inter-agency relationships).", evidence := [ "Sierra Nevada Ally questionnaire", "adammayberry.com / issues" ])
 		  ],
-		  notes := "Established civic figure (Washoe County School Board trustee; Truckee Meadows Fire Protection District spokesperson). Two careful research passes disagreed on his transparency direction (accessibility rhetoric vs. insider profile), so that axis is left null." ],
+		  notes := "Established civic figure (Washoe County School Board trustee; Truckee Meadows Fire Protection District spokesperson). Two careful research passes disagreed on his transparency direction (accessibility rhetoric vs. insider profile), so that axis is left null."),
 
-		[ office := "Sparks City Council Ward 4", name := "Sean McCaffrey", confidence := "high", status := "active",
-		  scores := [ public_investment := 2, growth_governance := 8, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := 8, transparency_style := 6 ],
+		candidate(office := "Sparks City Council Ward 4", name := "Sean McCaffrey", confidence := "high", status := "active",
+		  scores := scores(public_investment := 2, growth_governance := 8, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := 8, transparency_style := 6),
 		  stances := [
-			[ axis := "safety_model", position := "Prioritizes the immediate reopening of Fire Station 5 at Golden Eagle, calling its delay a failure of public-safety planning.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)", "seanmccaffreyward4.com" ] ],
-			[ axis := "growth_governance", position := "Accuses the council of 'rubberstamping' developer projects; opposes the Red Hawk development and warehouse-next-to-housing zoning; wants regional coordination with Reno and Washoe County.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)", "seanmccaffreyward4.com" ] ],
-			[ axis := "public_investment", position := "Fiercely opposes the first-responder fee (says it is already covered by property tax); would seek savings through regional fire-service consolidation and new entrepreneurial city revenue instead of fees.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)" ] ]
+			stance(axis := "safety_model", position := "Prioritizes the immediate reopening of Fire Station 5 at Golden Eagle, calling its delay a failure of public-safety planning.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)", "seanmccaffreyward4.com" ]),
+			stance(axis := "growth_governance", position := "Accuses the council of 'rubberstamping' developer projects; opposes the Red Hawk development and warehouse-next-to-housing zoning; wants regional coordination with Reno and Washoe County.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)", "seanmccaffreyward4.com" ]),
+			stance(axis := "public_investment", position := "Fiercely opposes the first-responder fee (says it is already covered by property tax); would seek savings through regional fire-service consolidation and new entrepreneurial city revenue instead of fees.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)" ])
 		  ],
-		  notes := "Open seat. Local business owner; nonpartisan race (RGJ lists him as Republican as context). Endorsed by the Public Safety Alliance of Nevada (rank-and-file law enforcement)." ],
+		  notes := "Open seat. Local business owner; nonpartisan race (RGJ lists him as Republican as context). Endorsed by the Public Safety Alliance of Nevada (rank-and-file law enforcement)."),
 
-		[ office := "Sparks City Council Ward 4", name := "Tracey Hilton-Thomas", confidence := "medium", status := "active",
-		  scores := [ public_investment := 4, growth_governance := 7, housing_intervention := none, worker_power := 6, civil_rights := none, safety_model := none, transparency_style := 8 ],
+		candidate(office := "Sparks City Council Ward 4", name := "Tracey Hilton-Thomas", confidence := "medium", status := "active",
+		  scores := scores(public_investment := 4, growth_governance := 7, housing_intervention := none, worker_power := 6, civil_rights := none, safety_model := none, transparency_style := 8),
 		  stances := [
-			[ axis := "transparency_style", position := "Campaigns on 'People Before Politics' — real-time public budget tracking and comprehensive audits so residents can trace every dollar the council spends.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)", "thomas4people.net" ] ],
-			[ axis := "growth_governance", position := "Opposes 'haphazard rezoning'; prioritize density in town centers over sprawl and spend on high-impact infrastructure (road reliability) before further expansion.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)" ] ],
-			[ axis := "worker_power", position := "Protectionist municipal hiring — promote from within and hire local talent rather than subsidizing relocation of out-of-state staff.", evidence := [ "thomas4people.net" ] ]
+			stance(axis := "transparency_style", position := "Campaigns on 'People Before Politics' — real-time public budget tracking and comprehensive audits so residents can trace every dollar the council spends.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)", "thomas4people.net" ]),
+			stance(axis := "growth_governance", position := "Opposes 'haphazard rezoning'; prioritize density in town centers over sprawl and spend on high-impact infrastructure (road reliability) before further expansion.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)" ]),
+			stance(axis := "worker_power", position := "Protectionist municipal hiring — promote from within and hire local talent rather than subsidizing relocation of out-of-state staff.", evidence := [ "thomas4people.net" ])
 		  ],
-		  notes := "Open seat. Runs as an Independent American Party fiscal-transparency candidate (race is nonpartisan). Most issue content rests on one questionnaire, so confidence is medium." ],
+		  notes := "Open seat. Runs as an Independent American Party fiscal-transparency candidate (race is nonpartisan). Most issue content rests on one questionnaire, so confidence is medium."),
 
-		// ---- Washoe County Commission D2 ----
-		[ office := "Washoe County Commission D2", name := "Marie Rodriguez", confidence := "high", status := "active",
-		  scores := [ public_investment := 6, growth_governance := 7, housing_intervention := 7, worker_power := 5, civil_rights := 5, safety_model := 7, transparency_style := 7 ],
+		candidate(office := "Washoe County Commission D2", name := "Marie Rodriguez", confidence := "high", status := "active",
+		  scores := scores(public_investment := 6, growth_governance := 7, housing_intervention := 7, worker_power := 5, civil_rights := 5, safety_model := 7, transparency_style := 7),
 		  stances := [
-			[ axis := "growth_governance", position := "Detailed positions on public-safety coordination, workforce housing, a regional parks district with accountability, property-tax modernization, food security, urban heat mitigation, and anti-conflict transparency.", evidence := [ "Marie Rodriguez questionnaire" ] ],
-			[ axis := "transparency_style", position := "Explicit anti-conflict transparency and community-accountability language.", evidence := [ "Marie Rodriguez questionnaire" ] ]
+			stance(axis := "growth_governance", position := "Detailed positions on public-safety coordination, workforce housing, a regional parks district with accountability, property-tax modernization, food security, urban heat mitigation, and anti-conflict transparency.", evidence := [ "Marie Rodriguez questionnaire" ]),
+			stance(axis := "transparency_style", position := "Explicit anti-conflict transparency and community-accountability language.", evidence := [ "Marie Rodriguez questionnaire" ])
 		  ],
-		  notes := "Only Commission D2 candidate kept in the matching model; strong county-level anchor for managed growth, senior services, food security, resilience, and transparency." ],
+		  notes := "Only Commission D2 candidate kept in the matching model; strong county-level anchor for managed growth, senior services, food security, resilience, and transparency."),
 
-		[ office := "Washoe County Commission D2", name := "Susan Broili Kamesch", confidence := "none", status := "withdrawn",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "Washoe County Commission D2", name := "Susan Broili Kamesch", confidence := "none", status := "withdrawn",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [],
-		  notes := "Withdrew for health reasons after the ballot deadline; still appears on the ballot but should be marked withdrawn / do not score." ],
+		  notes := "Withdrew for health reasons after the ballot deadline; still appears on the ballot but should be marked withdrawn / do not score."),
 
-		// ---- Washoe County School Board At-Large F ----
-		[ office := "Washoe County School Board At-Large F", name := "Sheena Harvey", confidence := "high", status := "active",
-		  scores := [ public_investment := 6, growth_governance := 6, housing_intervention := 5, worker_power := 5, civil_rights := 5, safety_model := 4, transparency_style := 5 ],
+		candidate(office := "Washoe County School Board At-Large F", name := "Sheena Harvey", confidence := "high", status := "active",
+		  scores := scores(public_investment := 6, growth_governance := 6, housing_intervention := 5, worker_power := 5, civil_rights := 5, safety_model := 4, transparency_style := 5),
 		  stances := [
-			[ axis := "transparency_style", position := "Centers chronic absenteeism; argues for more structured student engagement, extracurricular supports, and out-of-classroom programs.", evidence := [ "Sheena Harvey candidate material" ] ]
+			stance(axis := "transparency_style", position := "Centers chronic absenteeism; argues for more structured student engagement, extracurricular supports, and out-of-classroom programs.", evidence := [ "Sheena Harvey candidate material" ])
 		  ],
-		  notes := "Strongest documented student-engagement and absenteeism-reduction candidate in District F." ],
+		  notes := "Strongest documented student-engagement and absenteeism-reduction candidate in District F."),
 
-		[ office := "Washoe County School Board At-Large F", name := "Brooke Westlake", confidence := "high", status := "active",
-		  scores := [ public_investment := 5, growth_governance := 5, housing_intervention := 4, worker_power := 4, civil_rights := 4, safety_model := 4, transparency_style := 5 ],
+		candidate(office := "Washoe County School Board At-Large F", name := "Brooke Westlake", confidence := "high", status := "active",
+		  scores := scores(public_investment := 5, growth_governance := 5, housing_intervention := 4, worker_power := 4, civil_rights := 4, safety_model := 4, transparency_style := 5),
 		  stances := [
-			[ axis := "transparency_style", position := "Names absenteeism and budget pressures as key issues; framing is more parent-voice and policy-review oriented.", evidence := [ "Brooke Westlake candidate material" ] ]
+			stance(axis := "transparency_style", position := "Names absenteeism and budget pressures as key issues; framing is more parent-voice and policy-review oriented.", evidence := [ "Brooke Westlake candidate material" ])
 		  ],
-		  notes := "More parent-power and policy-revision oriented than Harvey." ],
+		  notes := "More parent-power and policy-revision oriented than Harvey."),
 
-		[ office := "Washoe County School Board At-Large F", name := "Scott Benton", confidence := "low", status := "active",
-		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		candidate(office := "Washoe County School Board At-Large F", name := "Scott Benton", confidence := "low", status := "active",
+		  scores := scores(public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none),
 		  stances := [],
-		  notes := "Publicly indexed evidence is light; Blue Voter Guide identifies him as a Washoe County Democratic Central Committee member but shows no progressive endorsement list yet. Better treated as low-evidence than a known moderate; left null." ]
+		  notes := "Publicly indexed evidence is light; Blue Voter Guide identifies him as a Washoe County Democratic Central Committee member but shows no progressive endorsement list yet. Better treated as low-evidence than a known moderate; left null.")
 
 	]
 ]
