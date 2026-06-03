@@ -1,7 +1,8 @@
 // politics.of.today — Reno & Washoe candidate issue map
 // Source of truth dataset (Elder-native, per AGENTS.md §0a).
 //
-// Derived from web/site/politics.of.today/deep-research-report.md
+// Derived from the cited research passes under docs/research/ (statewide +
+// local; the local-race rows were reconciled across three independent passes).
 // (the June 9, 2026 Washoe County ballot research). app.ldr serializes this
 // record to JSON at boot for the browser client (an allowed external boundary).
 //
@@ -47,7 +48,10 @@ ballot_data := [
 		"State Controller",
 		"U.S. House NV-02 (Dem primary)",
 		"Reno Mayor",
+		"Reno City Council Ward 2",
 		"Sparks Mayor",
+		"Sparks City Council Ward 2",
+		"Sparks City Council Ward 4",
 		"Washoe County Commission D2",
 		"Washoe County School Board At-Large F"
 	],
@@ -302,6 +306,44 @@ ballot_data := [
 		  stances := [],
 		  notes := "Public issue record too incomplete; KRNV reported he missed the scheduled interview slot. Left null." ],
 
+		// ---- Reno City Council Ward 2 (open seat; nonpartisan) ----
+		[ office := "Reno City Council Ward 2", name := "Matt Johnson", confidence := "high", status := "active",
+		  scores := [ public_investment := none, growth_governance := 7, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := 8 ],
+		  stances := [
+			[ axis := "growth_governance", position := "Rejects both a reflexive no-growth stance and 'unchecked growth at any cost' — wants faster, more flexible approvals only for projects that improve affordability, equity and long-term community benefit, and limits for those that do not.", evidence := [ "mattforreno.com / issues", "Sierra Nevada Ally questionnaire", "This Is Reno candidate Q&A (Apr 2026)" ] ],
+			[ axis := "transparency_style", position := "Says too many Reno decisions happen behind closed doors under well-funded special-interest influence; proposes monthly listening sessions, plain-language vote explanations, and self-funds with small-dollar contributions.", evidence := [ "mattforreno.com / issues", "Sierra Nevada Ally questionnaire", "This Is Reno candidate profile (Apr 2026)" ] ],
+			[ axis := "public_investment", position := "Calls Reno's budget a serious problem; would examine property-tax reform and start cost-cutting with upper management and duplication before frontline services, while still investing in green infrastructure and downtown redevelopment with clear public benefit.", evidence := [ "mattforreno.com / issues", "This Is Reno candidate Q&A (Apr 2026)" ] ]
+		  ],
+		  notes := "Open seat (Naomi Duerr termed out). Endorsed by former councilmember Jenny Brekhus. Direction confirmed across his issues page, a Sierra Nevada Ally questionnaire, and This Is Reno coverage." ],
+
+		[ office := "Reno City Council Ward 2", name := "Vanessa Vaupel", confidence := "high", status := "active",
+		  scores := [ public_investment := 7, growth_governance := 8, housing_intervention := none, worker_power := 7, civil_rights := none, safety_model := none, transparency_style := 8 ],
+		  stances := [
+			[ axis := "growth_governance", position := "Stop approving projects first and worrying about consequences later: infrastructure, stormwater, public safety, schools and green space in the discussion before approval, with consistent water-use, traffic and neighborhood-fit standards and a high public-benefit bar for tax incentives; supports vacancy taxes.", evidence := [ "votewithvanessa.com / issues", "This Is Reno candidate Q&A (May 2026)" ] ],
+			[ axis := "transparency_style", position := "Wants large decisions tracked through implementation with public reporting and a consistent 'what does the community get in return?' test for every land-use or subsidy request, so residents can see who benefits.", evidence := [ "votewithvanessa.com / issues", "This Is Reno candidate Q&A (May 2026)" ] ],
+			[ axis := "public_investment", position := "Frames tree canopy, walkability, air quality, stormwater, road maintenance and public-safety staffing as investments that cost less handled early; favors pursuing Reno's fair share of tax distributions and federal grants over cutting frontline workers.", evidence := [ "votewithvanessa.com / issues", "This Is Reno candidate Q&A (May 2026)" ] ],
+			[ axis := "worker_power", position := "Rejects the idea that city workers are 'fleecing' Reno, opposes stripping bargaining rights, and argues local governments need fairer revenue to pay living wages; broadly endorsed by labor.", evidence := [ "This Is Reno candidate Q&A (May 2026)", "votewithvanessa.com / endorsements", "Northern Nevada Central Labor Council 2026 endorsements (nnclc.org)" ] ]
+		  ],
+		  notes := "Open seat. Former VA Chief of Pharmacy; endorsed by outgoing councilmember Naomi Duerr and by a broad labor coalition (NNCLC/AFL-CIO, SEIU 1107, Teamsters, Culinary 226, IATSE, Reno Firefighters). Confirmed across her issues page and This Is Reno coverage." ],
+
+		[ office := "Reno City Council Ward 2", name := "Summer Pellett", confidence := "medium", status := "active",
+		  scores := [ public_investment := none, growth_governance := 4, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := 8, transparency_style := none ],
+		  stances := [
+			[ axis := "growth_governance", position := "Planner-style, process-friendly growth: make downtown development easier and more predictable through streamlined approvals and targeted incentives, especially mixed-use/community-benefit projects; sees developers as vital partners responding to real demand.", evidence := [ "This Is Reno candidate Q&A (Apr 2026)", "KOLO election coverage" ] ],
+			[ axis := "safety_model", position := "Strong institutional public-safety emphasis: officer recruitment and retention, lower response times, and proud of law-enforcement / Public Safety Alliance of Nevada support.", evidence := [ "This Is Reno candidate Q&A (Apr 2026)", "KOLO election coverage" ] ],
+			[ axis := "public_investment", position := "Fiscal management and modernization: invest in technology, reduce redundancies, line-by-line spending reviews, and avoid indirect fee increases that shift costs to residents.", evidence := [ "This Is Reno candidate Q&A (Apr 2026)", "KOLO election coverage" ] ]
+		  ],
+		  notes := "Former Sparks city planner and union general-contracting COO; the most development/process-friendly and most institutionally pro-law-enforcement of the Ward 2 field. Endorsed by the Washoe County Republican Party and the Public Safety Alliance of Nevada (Sheriff Deputies)." ],
+
+		[ office := "Reno City Council Ward 2", name := "Ian Luetkehans", confidence := "low", status := "active",
+		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		  stances := [
+			[ axis := "housing_intervention", position := "Wants more low-cost housing and would tax owners of empty housing that could shelter homeless people.", evidence := [ "This Is Reno candidate Q&A (2026)" ] ],
+			[ axis := "worker_power", position := "Pro-union framing — says unions are important to reducing wealth and income inequality and that legislators should help cities in compensation negotiations.", evidence := [ "This Is Reno candidate Q&A (2026)" ] ],
+			[ axis := "safety_model", position := "Proposes 'more armed citizens,' more neighborhood watches, and deputizing locals to respond to policing shortfalls.", evidence := [ "This Is Reno candidate Q&A (2026)" ] ]
+		  ],
+		  notes := "Perennial candidate (prior NV-02 runs). Has a few idiosyncratic stated positions from a single questionnaire with no consistent cross-confirmation, so axes are left unscored. Active, not withdrawn." ],
+
 		// ---- Sparks Mayor ----
 		[ office := "Sparks Mayor", name := "Ed Lawson", confidence := "high", status := "active",
 		  scores := [ public_investment := 3, growth_governance := 2, housing_intervention := 3, worker_power := 3, civil_rights := 4, safety_model := 5, transparency_style := 4 ],
@@ -330,6 +372,81 @@ ballot_data := [
 			[ axis := "growth_governance", position := "Criticizes the lands-bill fixation and wants priorities shifted back inside city limits; argues the city's deficit reflects leadership choices and a failure to recover money owed.", evidence := [ "KRNV Sparks mayor overview" ] ]
 		  ],
 		  notes := "Strongest change-direction / rebalance-priorities anchor; highest on growth skepticism in the Sparks field." ],
+
+		// ---- Sparks City Council Ward 2 (nonpartisan) ----
+		[ office := "Sparks City Council Ward 2", name := "Dian VanderWell", confidence := "high", status := "active",
+		  scores := [ public_investment := 4, growth_governance := 7, housing_intervention := none, worker_power := 7, civil_rights := none, safety_model := 8, transparency_style := none ],
+		  stances := [
+			[ axis := "safety_model", position := "Refuses cuts to frontline police, fire and emergency response, calling public safety the foundation of stable neighborhoods.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)" ] ],
+			[ axis := "growth_governance", position := "'Smarter growth, not sprawl' — infill and mixed-use housing near transit, with mandatory traffic studies that require developers to build infrastructure fixes before approval.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)" ] ],
+			[ axis := "public_investment", position := "Cautiously supports the Sparks first-responder fee only to recover costs from insurers and non-residents, with strict guardrails against surprise bills for residents.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)", "votevanderwell.com" ] ],
+			[ axis := "worker_power", position := "Endorsed by the AFL-CIO (Northern Nevada Central Labor Council) and Culinary Union Local 226.", evidence := [ "Northern Nevada Central Labor Council 2026 endorsements (nnclc.org)", "Culinary Union Local 226 2026 endorsements" ] ]
+		  ],
+		  notes := "Incumbent (appointed 2020, elected 2022) seeking re-election; longtime regional-planning figure (TMRPA, TMWA)." ],
+
+		[ office := "Sparks City Council Ward 2", name := "Jamie O'Connell", confidence := "high", status := "active",
+		  scores := [ public_investment := 2, growth_governance := 7, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := 7, transparency_style := 7 ],
+		  stances := [
+			[ axis := "public_investment", position := "Vehemently opposes the first-responder fee; says the city should optimize its existing budget rather than charge residents during emergencies, which could deter 911 calls.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)" ] ],
+			[ axis := "growth_governance", position := "Infrastructure before development — plan and fund infrastructure before approving large projects; require developers to fund traffic improvements; account for long-term water sustainability and stop building beyond what the city can support.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)", "sparkswithyou.com", "Our Town Reno candidate interview (Mar 2026)" ] ],
+			[ axis := "safety_model", position := "Maintains strong support for police, fire and EMS staffing so response times do not degrade as the city grows.", evidence := [ "sparkswithyou.com" ] ],
+			[ axis := "transparency_style", position := "Wants community connection and 'open transparency' with constant interaction so residents know what city leaders are doing.", evidence := [ "sparkswithyou.com", "Our Town Reno candidate interview (Mar 2026)" ] ]
+		  ],
+		  notes := "First run for office; financial/billing background; runs on anti-fee, infrastructure-gating populism." ],
+
+		[ office := "Sparks City Council Ward 2", name := "Hunter W. Rand", confidence := "high", status := "active",
+		  scores := [ public_investment := 5, growth_governance := 8, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := 8 ],
+		  stances := [
+			[ axis := "growth_governance", position := "Halt development that outpaces infrastructure; opposes lobbyist-driven zoning amendments; insists on long-term planning that binds developers to community-first outcomes.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)", "sparkstogether.com" ] ],
+			[ axis := "transparency_style", position := "Demands data-driven government accountability, including independent audits of municipal public-safety surveillance technology (e.g. ShotSpotter, license-plate readers) and an end to grant-funded systems that become taxpayer liabilities.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)", "sparkstogether.com" ] ],
+			[ axis := "public_investment", position := "Conditionally supports the first-responder fee to recover costs from private insurers, but demands no balance billing and exemptions for students and low-income residents.", evidence := [ "Reno Gazette-Journal Ward 2 candidate questionnaire (Apr 2026)" ] ]
+		  ],
+		  notes := "Former teacher and software developer; runs under the United States Pirate Party banner with a civil-liberties / algorithmic-accountability focus." ],
+
+		[ office := "Sparks City Council Ward 2", name := "Anthony 'Tony' Goulet", confidence := "none", status := "active",
+		  scores := [ public_investment := none, growth_governance := none, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := none, transparency_style := none ],
+		  stances := [],
+		  notes := "On the ballot but did not respond to the Reno Gazette-Journal candidate questionnaire and reported $0 raised; no findable platform. Left null." ],
+
+		// ---- Sparks City Council Ward 4 (open seat; nonpartisan) ----
+		[ office := "Sparks City Council Ward 4", name := "Damon Harrell", confidence := "high", status := "active",
+		  scores := [ public_investment := 3, growth_governance := 7, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := 8, transparency_style := 7 ],
+		  stances := [
+			[ axis := "safety_model", position := "Treats police and fire funding as untouchable core services: 'I would never cut funding for public safety.'", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)", "MyNews4 / KRNV" ] ],
+			[ axis := "growth_governance", position := "'Infrastructure first' — roads, sewer capacity and public-safety outposts must be in place before zoning is approved; growth should serve existing residents, not subsidize developer profits.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)" ] ],
+			[ axis := "public_investment", position := "Fiscal discipline: cut administrative bloat and low-impact programs rather than core services; protect taxpayers.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)" ] ],
+			[ axis := "transparency_style", position := "Runs against 'party politics' and 'political insiders,' pledging radical accessibility and a service-oriented mindset.", evidence := [ "Ballotpedia — Damon Harrell (Sparks Ward 4, 2026)", "damon-harrell.com" ] ]
+		  ],
+		  notes := "Open seat (Charlene Bybee termed out, running for mayor). Marine Corps veteran; nonpartisan race (RGJ lists him as Republican as descriptive context)." ],
+
+		[ office := "Sparks City Council Ward 4", name := "Adam R. Mayberry", confidence := "high", status := "active",
+		  scores := [ public_investment := 3, growth_governance := 6, housing_intervention := none, worker_power := 7, civil_rights := none, safety_model := 8, transparency_style := none ],
+		  stances := [
+			[ axis := "public_investment", position := "Opposes the localized first-responder fee, preferring to pursue the federal GEMT Medicaid reimbursement program; frames himself as fiscally responsible, operating within means, citing school-board budget experience.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)", "adammayberry.com / issues", "Sierra Nevada Ally questionnaire" ] ],
+			[ axis := "growth_governance", position := "Growth is necessary but new development should pay its fair share — require it to cover infrastructure costs rather than shifting them onto existing residents, and not override neighborhood expectations.", evidence := [ "Sierra Nevada Ally questionnaire", "adammayberry.com / issues" ] ],
+			[ axis := "safety_model", position := "Public safety as a top city function: families and businesses deserve well-equipped first responders and a fast 911 response; will not support cutting police/fire staffing.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)", "Sierra Nevada Ally questionnaire", "MyNews4 / KRNV" ] ],
+			[ axis := "worker_power", position := "Endorsed by the AFL-CIO (Northern Nevada Central Labor Council), Culinary Union Local 226, and the Reno Firefighters Association.", evidence := [ "Northern Nevada Central Labor Council 2026 endorsements (nnclc.org)", "Reno Firefighters Association — KOLO" ] ],
+			[ axis := "transparency_style", position := "Transparency read is genuinely mixed and left unscored: he campaigns on accessibility (open office hours, regular updates, small-group meetings, clear explanations), yet his profile is the most institutional/insider in the field (school-board trustee, fire-district spokesperson, inter-agency relationships).", evidence := [ "Sierra Nevada Ally questionnaire", "adammayberry.com / issues" ] ]
+		  ],
+		  notes := "Established civic figure (Washoe County School Board trustee; Truckee Meadows Fire Protection District spokesperson). Two careful research passes disagreed on his transparency direction (accessibility rhetoric vs. insider profile), so that axis is left null." ],
+
+		[ office := "Sparks City Council Ward 4", name := "Sean McCaffrey", confidence := "high", status := "active",
+		  scores := [ public_investment := 2, growth_governance := 8, housing_intervention := none, worker_power := none, civil_rights := none, safety_model := 8, transparency_style := 6 ],
+		  stances := [
+			[ axis := "safety_model", position := "Prioritizes the immediate reopening of Fire Station 5 at Golden Eagle, calling its delay a failure of public-safety planning.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)", "seanmccaffreyward4.com" ] ],
+			[ axis := "growth_governance", position := "Accuses the council of 'rubberstamping' developer projects; opposes the Red Hawk development and warehouse-next-to-housing zoning; wants regional coordination with Reno and Washoe County.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)", "seanmccaffreyward4.com" ] ],
+			[ axis := "public_investment", position := "Fiercely opposes the first-responder fee (says it is already covered by property tax); would seek savings through regional fire-service consolidation and new entrepreneurial city revenue instead of fees.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)" ] ]
+		  ],
+		  notes := "Open seat. Local business owner; nonpartisan race (RGJ lists him as Republican as context). Endorsed by the Public Safety Alliance of Nevada (rank-and-file law enforcement)." ],
+
+		[ office := "Sparks City Council Ward 4", name := "Tracey Hilton-Thomas", confidence := "medium", status := "active",
+		  scores := [ public_investment := 4, growth_governance := 7, housing_intervention := none, worker_power := 6, civil_rights := none, safety_model := none, transparency_style := 8 ],
+		  stances := [
+			[ axis := "transparency_style", position := "Campaigns on 'People Before Politics' — real-time public budget tracking and comprehensive audits so residents can trace every dollar the council spends.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)", "thomas4people.net" ] ],
+			[ axis := "growth_governance", position := "Opposes 'haphazard rezoning'; prioritize density in town centers over sprawl and spend on high-impact infrastructure (road reliability) before further expansion.", evidence := [ "Reno Gazette-Journal Ward 4 candidate questionnaire (Apr 2026)" ] ],
+			[ axis := "worker_power", position := "Protectionist municipal hiring — promote from within and hire local talent rather than subsidizing relocation of out-of-state staff.", evidence := [ "thomas4people.net" ] ]
+		  ],
+		  notes := "Open seat. Runs as an Independent American Party fiscal-transparency candidate (race is nonpartisan). Most issue content rests on one questionnaire, so confidence is medium." ],
 
 		// ---- Washoe County Commission D2 ----
 		[ office := "Washoe County Commission D2", name := "Marie Rodriguez", confidence := "high", status := "active",

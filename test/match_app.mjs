@@ -142,9 +142,9 @@ async function run() {
 			offices: window.__BALLOT__.offices.length,
 			scored: window.__BALLOT__.candidates.filter(c => c.scores.public_investment !== null).length
 		}))()`);
-		assert.equal(counts.candidates, 45, `expected 45 candidates, got ${counts.candidates}`);
+		assert.equal(counts.candidates, 57, `expected 57 candidates, got ${counts.candidates}`);
 		assert.equal(counts.axes, 7, `expected 7 axes, got ${counts.axes}`);
-		assert.equal(counts.scored, 17, `expected 17 scored, got ${counts.scored}`);
+		assert.equal(counts.scored, 25, `expected 25 scored, got ${counts.scored}`);
 
 		// 3. Every race renders as its own block, default sliders (all 5).
 		const base = await page.evaluate(runForRaceExpr('Governor', {}));

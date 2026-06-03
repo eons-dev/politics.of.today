@@ -14,8 +14,8 @@ accounts, no per-request state, nothing stored or sent anywhere.
 - **Owns:** the issue-map web app for the Reno/Washoe June 9, 2026 ballot — the
   candidate dataset, the matching UI, the methodology page, and the build/serve
   tooling that turns them into a site at `https://politics.of.today`.
-- **Does not own:** the candidate research itself (it is distilled from
-  `deep-research-report.md`), the FacetFactory / apie runtimes, or the
+- **Does not own:** the candidate research itself (it is distilled from the
+  cited passes under `docs/research/`), the FacetFactory / apie runtimes, or the
   edge/DNS/ingress that fronts the public domain (see `docs/DEPLOY.md`).
 - **Not an endorsement, not official.** Scores are analytic estimates from public
   statements; this is not a campaign, party, or election-authority tool.
@@ -36,7 +36,7 @@ politics.of.today/
 ├── test/match_app.mjs        # headless-Chrome end-to-end test (no test deps)
 ├── docs/DEPLOY.md            # hosting + deploy story; FacetFactory notes
 ├── docs/upstream/            # bug reports for upstream repos (FacetFactory)
-└── deep-research-report.md   # the source research the dataset is distilled from
+└── docs/research/            # the cited research passes the dataset is distilled from
 ```
 
 The candidate data is **Elder** (`data/candidates.ldr`) per the eons Elder-native
