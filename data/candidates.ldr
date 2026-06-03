@@ -4,11 +4,12 @@
 // Derived from the cited research passes under docs/research/ (statewide +
 // local; the local-race rows were reconciled across four independent passes).
 //
-// Strongly typed: named `static` shapes plus typed constructor functors
-// (axis_def / scores / stance / candidate) build every row, and the
-// `ballot_data: BallotData := [...]` binding deep-validates the whole tree at
-// parse — required fields, no typos, no unknown extras, nested element typing.
-// Score fields are optional-number (`?: number`): a 1-10 value or `none`.
+// Strongly typed: named `static` shapes, plus typed constructor functors
+// (axis_def / scores / stance / candidate) that populate a typed `result`
+// parameter and `return result` — Elder's typed-return-as-param model. Each row
+// is assembled through them and the `ballot_data: BallotData := [...]` binding
+// validates the whole tree. Score fields are optional-number (`?: number`):
+// a 1-10 value or `none`.
 //
 // Scoring contract (see /methodology): axes run 1..10; 5 is the CENTER OF THE
 // OBSERVED FIELD, not "moderate"; no reliable evidence on an axis stays `none`,
@@ -34,7 +35,7 @@ Scores: static :(
 Stance: static :(
 	axis: string,
 	position: string,
-	evidence: list
+	evidence?: list
 )
 
 Candidate: static :(
@@ -43,7 +44,7 @@ Candidate: static :(
 	confidence: string,
 	status: string,
 	scores: Scores,
-	stances: list(Stance),
+	stances?: list(Stance),
 	notes: string
 )
 
@@ -53,27 +54,46 @@ BallotData: static :(
 	candidates: list(Candidate)
 )
 
-// ---- Typed constructors. Params are typed (inputs validated at the call);
-// they return plain records, and the `ballot_data: BallotData` binding below
-// deep-validates the assembled tree. ----
-axis_def::(key: string, label: string, low_label: string, high_label: string)
+// ---- Typed constructors: populate a typed `result` and return it ----
+axis_def::(key: string, label: string, low_label: string, high_label: string, result: Axis)
 {
-	return [ key = key, label = label, low_label = low_label, high_label = high_label ]
+	result/key = key
+	result/label = label
+	result/low_label = low_label
+	result/high_label = high_label
+	return result
 }
 
-scores::(public_investment, growth_governance, housing_intervention, worker_power, civil_rights, safety_model, transparency_style)
+scores::(public_investment, growth_governance, housing_intervention, worker_power, civil_rights, safety_model, transparency_style, result: Scores)
 {
-	return [ public_investment = public_investment, growth_governance = growth_governance, housing_intervention = housing_intervention, worker_power = worker_power, civil_rights = civil_rights, safety_model = safety_model, transparency_style = transparency_style ]
+	result/public_investment = public_investment
+	result/growth_governance = growth_governance
+	result/housing_intervention = housing_intervention
+	result/worker_power = worker_power
+	result/civil_rights = civil_rights
+	result/safety_model = safety_model
+	result/transparency_style = transparency_style
+	return result
 }
 
-stance::(axis: string, position: string, evidence: list)
+stance::(axis: string, position: string, evidence: list, result: Stance)
 {
-	return [ axis = axis, position = position, evidence = evidence ]
+	result/axis = axis
+	result/position = position
+	result/evidence = evidence
+	return result
 }
 
-candidate::(office: string, name: string, confidence: string, status: string, scores, stances, notes: string)
+candidate::(office: string, name: string, confidence: string, status: string, scores: Scores, stances: list(Stance), notes: string, result: Candidate)
 {
-	return [ office = office, name = name, confidence = confidence, status = status, scores = scores, stances = stances, notes = notes ]
+	result/office = office
+	result/name = name
+	result/confidence = confidence
+	result/status = status
+	result/scores = scores
+	result/stances = stances
+	result/notes = notes
+	return result
 }
 
 ballot_data: BallotData := [
