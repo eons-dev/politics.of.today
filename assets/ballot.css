@@ -38,7 +38,7 @@ body {
   font-size: 17px;
 }
 
-main.pot { max-width: var(--maxw); margin: 0 auto; padding: 1.25rem 1.1rem 4rem; }
+.pot { max-width: var(--maxw); margin: 0 auto; padding: 1.5rem 1.15rem 4rem; }
 
 a { color: var(--accent-ink); }
 a:focus-visible, button:focus-visible, select:focus-visible,
@@ -82,8 +82,7 @@ h3 { font-size: 1.1rem; margin: 1.2rem 0 .4rem; }
 }
 .pot-help { color: var(--muted); font-size: .9rem; margin: .35rem 0 0; }
 
-.pot-axes { margin-top: 1.1rem; border-top: 1px dashed var(--line); padding-top: 1rem; display: none; }
-.pot-axes.show { display: block; }
+.pot-axes { margin-top: .2rem; }
 .pot-axes-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; justify-content: space-between; }
 .pot-axes-head h2 { margin: 0; font-size: 1.15rem; }
 
@@ -170,6 +169,20 @@ h3 { font-size: 1.1rem; margin: 1.2rem 0 .4rem; }
 .pot-legend .sw { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; vertical-align: -1px; margin-right: .3rem; }
 .pot-legend .sw.acc { background: var(--accent); }
 .pot-legend .sw.you { background: var(--you); }
+
+/* ---- Per-race "your ballot" grouping (global preferences) ---- */
+.pot-race { margin: 1.6rem 0; padding-top: 1.1rem; border-top: 2px solid var(--line); }
+.pot-race:first-of-type { border-top: 0; padding-top: .2rem; }
+.pot-race-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem .7rem; margin-bottom: .5rem; }
+.pot-race-name { font-size: 1.2rem; margin: 0; color: var(--ink); }
+.pot-race-sub { color: var(--muted); font-size: .82rem; }
+.pot-badge.best { background: var(--good); color: #fff; border-color: var(--good); }
+.pot-more { margin-top: .7rem; border-top: 1px solid var(--line-soft); }
+.pot-more > summary { cursor: pointer; color: var(--accent-ink); font-weight: 600; font-size: .9rem; padding: .6rem 0 .2rem; list-style: none; }
+.pot-more > summary::-webkit-details-marker { display: none; }
+.pot-more > summary::before { content: "▸ "; color: var(--muted); }
+.pot-more[open] > summary::before { content: "▾ "; }
+.pot-norace { color: var(--muted); font-size: .92rem; background: #fbfbfa; border: 1px dashed var(--line); border-radius: var(--radius-sm); padding: .6rem .8rem; }
 
 /* ---- Methodology / prose ---- */
 .pot-prose { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.2rem; margin: 1.2rem 0; box-shadow: var(--shadow); }

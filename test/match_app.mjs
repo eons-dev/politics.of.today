@@ -2,10 +2,10 @@
 // End-to-end DOM + interaction test for the politics.of.today candidate matcher.
 //
 // Loads the live page in headless Chrome (DevTools Protocol, no test deps),
-// runs the real match.js, drives the UI, and asserts the matching logic,
-// null handling, and withdrawn handling behave correctly.
+// runs the real match.js, drives the global sliders, and asserts the per-race
+// best-match logic, null handling, and withdrawn handling behave correctly.
 //
-// Usage: BASE_URL=http://127.0.0.1:8088 node test/match_app.mjs
+// Usage: BASE_URL=http://127.0.0.1:8080 node test/match_app.mjs
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { rmSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import net from 'node:net';
 
-const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:8088';
+const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:8080';
 const chromeBin = process.env.CHROME_BIN || 'google-chrome';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -47,12 +47,8 @@ async function connectPage(port) {
 	const consoleErrors = [];
 	socket.addEventListener('message', (event) => {
 		const msg = JSON.parse(event.data);
-		if (msg.method === 'Runtime.exceptionThrown') {
-			consoleErrors.push(msg.params?.exceptionDetails?.exception?.description || 'exception');
-		}
-		if (msg.method === 'Runtime.consoleAPICalled' && msg.params?.type === 'error') {
-			consoleErrors.push((msg.params.args || []).map((a) => a.value).join(' '));
-		}
+		if (msg.method === 'Runtime.exceptionThrown') consoleErrors.push(msg.params?.exceptionDetails?.exception?.description || 'exception');
+		if (msg.method === 'Runtime.consoleAPICalled' && msg.params?.type === 'error') consoleErrors.push((msg.params.args || []).map((a) => a.value).join(' '));
 		if (!msg.id || !pending.has(msg.id)) return;
 		const w = pending.get(msg.id); pending.delete(msg.id);
 		if (msg.error) w.reject(new Error(msg.error.message)); else w.resolve(msg.result);
@@ -84,31 +80,33 @@ async function connectPage(port) {
 	return { socket, send, evaluate, waitFor, consoleErrors };
 }
 
-// Pick an office, set named axes, run the match, return rendered card names in order.
-function runMatchExpr(office, axisValues, skips = []) {
+// Set the global sliders, optionally skip axes, run, and return a probe of one race.
+function runForRaceExpr(office, axisValues, skips = []) {
 	return `(() => {
-		const sel = document.getElementById('pot-office');
-		sel.value = ${JSON.stringify(office)};
-		sel.dispatchEvent(new Event('change'));
 		const set = ${JSON.stringify(axisValues)};
 		for (const k of Object.keys(set)) {
 			const r = document.getElementById('r_' + k);
-			r.value = String(set[k]);
-			r.dispatchEvent(new Event('input'));
+			r.value = String(set[k]); r.dispatchEvent(new Event('input'));
 		}
 		for (const k of ${JSON.stringify(skips)}) {
 			const cb = document.getElementById('s_' + k);
 			cb.checked = true; cb.dispatchEvent(new Event('change'));
 		}
 		document.getElementById('pot-run').click();
-		const cards = Array.from(document.querySelectorAll('#pot-results .pot-card'));
-		const ranked = Array.from(document.querySelectorAll('#pot-results .pot-card .pot-card-rank'))
-			.map((r) => r.closest('.pot-card').querySelector('.pot-card-name').textContent);
+		const sections = Array.from(document.querySelectorAll('.pot-race'));
+		const sec = sections.find(s => { const h = s.querySelector('.pot-race-name'); return h && h.textContent === ${JSON.stringify(office)}; });
+		const resultsText = document.getElementById('pot-results').textContent;
+		if (!sec) return { found: false, races: sections.length, resultsText, best: null, text: '' };
+		const bestCard = sec.querySelector(':scope > .pot-card');
 		return {
-			resultsText: document.getElementById('pot-results').textContent,
-			rankedNames: ranked,
-			firstMatchPct: (document.querySelector('#pot-results .pot-match-pct') || {}).textContent || null,
-			cardCount: cards.length
+			found: true,
+			races: sections.length,
+			best: bestCard ? bestCard.querySelector('.pot-card-name').textContent : null,
+			bestHasBadge: !!sec.querySelector('.pot-badge.best'),
+			bestPct: (sec.querySelector('.pot-match-pct') || {}).textContent || null,
+			noScore: !!sec.querySelector('.pot-norace'),
+			text: sec.textContent,
+			resultsText
 		};
 	})()`;
 }
@@ -132,58 +130,59 @@ async function run() {
 		await page.send('Page.navigate', { url: BASE_URL + '/' });
 		await page.waitFor('document.readyState === "complete"');
 
-		// 1. Data + init ran: office picker populated with the 10 offices (+ placeholder).
-		const officeCount = await page.waitFor('document.querySelectorAll("#pot-office option").length');
-		assert.equal(officeCount, 11, `office picker should have 10 offices + placeholder, got ${officeCount}`);
+		// 1. Sliders are always visible (global) and there is no office picker.
+		const sliders = await page.waitFor('document.querySelectorAll("#pot-axis-list input[type=range]").length');
+		assert.equal(sliders, 7, `expected 7 axis sliders, got ${sliders}`);
+		assert.equal(await page.evaluate('!!document.getElementById("pot-office")'), false, 'there should be no office picker (matching is global)');
 
-		// 2. Candidate data fully loaded into the client.
+		// 2. Candidate data fully loaded.
 		const counts = await page.evaluate(`(() => ({
 			candidates: window.__BALLOT__.candidates.length,
 			axes: window.__BALLOT__.axes.length,
+			offices: window.__BALLOT__.offices.length,
 			scored: window.__BALLOT__.candidates.filter(c => c.scores.public_investment !== null).length
 		}))()`);
 		assert.equal(counts.candidates, 45, `expected 45 candidates, got ${counts.candidates}`);
 		assert.equal(counts.axes, 7, `expected 7 axes, got ${counts.axes}`);
-		assert.equal(counts.scored, 17, `expected 17 scored candidates, got ${counts.scored}`);
+		assert.equal(counts.scored, 17, `expected 17 scored, got ${counts.scored}`);
 
-		// 3. Attorney General: a strong worker/civil-rights voter ranks Conine #1
-		//    (Conine wp10/cr10 vs Cannizzaro wp8/cr10 — closer to a 10/10 voter).
-		const ag = await page.evaluate(runMatchExpr('Attorney General', { worker_power: 10, civil_rights: 10 }));
-		assert.deepEqual(ag.rankedNames, ['Zach Conine', 'Nicole Cannizzaro'],
-			`AG ranking wrong: ${JSON.stringify(ag.rankedNames)}`);
-		assert.ok(/^\d+%$/.test(ag.firstMatchPct || ''), `expected a match %, got ${ag.firstMatchPct}`);
+		// 3. Every race renders as its own block, default sliders (all 5).
+		const base = await page.evaluate(runForRaceExpr('Governor', {}));
+		assert.equal(base.races, counts.offices, `expected ${counts.offices} race blocks, got ${base.races}`);
 
-		// 4. Flip the voter: a prosecutor/public-safety voter ranks Cannizzaro #1
-		//    (safety 10 -> Cannizzaro sm9 beats Conine sm6).
-		const agSafety = await page.evaluate(runMatchExpr('Attorney General',
-			{ safety_model: 10, worker_power: 3, transparency_style: 3 }));
-		assert.equal(agSafety.rankedNames[0], 'Nicole Cannizzaro',
-			`safety voter should rank Cannizzaro first, got ${JSON.stringify(agSafety.rankedNames)}`);
+		// 4. Global labor/rights voter -> AG best match is Conine (wp10/cr10), with the badge + a %.
+		const ag = await page.evaluate(runForRaceExpr('Attorney General', { worker_power: 10, civil_rights: 10 }));
+		assert.equal(ag.best, 'Zach Conine', `AG best should be Conine, got ${ag.best}`);
+		assert.ok(ag.bestHasBadge, 'best match should carry the "Your best match" badge');
+		assert.ok(/^\d+%$/.test(ag.bestPct || ''), `expected a match %, got ${ag.bestPct}`);
 
-		// 5. Null handling: Reno Mayor has 2 scored + several unscored. Unscored
-		//    candidates appear but are not ranked, and a non-responder is listed.
-		const reno = await page.evaluate(runMatchExpr('Reno Mayor', { worker_power: 6 }));
-		assert.deepEqual(reno.rankedNames.slice(0, 2).sort(), ['Devon Reese', 'Kate Marshall'],
-			`Reno scored ranking wrong: ${JSON.stringify(reno.rankedNames)}`);
-		assert.ok(reno.resultsText.includes('not enough public record'),
-			'Reno results should include the unscored section');
-		assert.ok(reno.resultsText.includes('Greg Nuttle'), 'unscored Greg Nuttle should be listed');
-		assert.equal(reno.rankedNames.includes('Greg Nuttle'), false, 'unscored candidate must not be ranked');
+		// 5. Same global sliders also pick a Reno Mayor best match (independently).
+		const reno = await page.evaluate(runForRaceExpr('Reno Mayor', { worker_power: 10, civil_rights: 10 }));
+		assert.ok(['Kate Marshall', 'Devon Reese'].includes(reno.best), `Reno best should be Marshall or Reese, got ${reno.best}`);
+		assert.ok(reno.resultsText.includes('Greg Nuttle'), 'unscored Greg Nuttle should still be listed under his race');
 
-		// 6. Withdrawn handling: Commission D2 -> Kamesch is shown as withdrawn, not ranked.
-		const d2 = await page.evaluate(runMatchExpr('Washoe County Commission D2', { growth_governance: 7 }));
-		assert.equal(d2.rankedNames[0], 'Marie Rodriguez', 'Rodriguez should be the ranked D2 candidate');
-		assert.ok(d2.resultsText.includes('Withdrawn'), 'D2 should show a withdrawn section');
-		assert.ok(d2.resultsText.includes('Susan Broili Kamesch'), 'withdrawn Kamesch should be listed');
-		assert.equal(d2.rankedNames.includes('Susan Broili Kamesch'), false, 'withdrawn candidate must not be ranked');
+		// 6. Flip to a safety voter -> AG best becomes Cannizzaro (sm9 > Conine sm6).
+		const agSafety = await page.evaluate(runForRaceExpr('Attorney General', { safety_model: 10, worker_power: 3, transparency_style: 3 }));
+		assert.equal(agSafety.best, 'Nicole Cannizzaro', `safety voter AG best should be Cannizzaro, got ${agSafety.best}`);
 
-		// 7. Skip an issue: skipping every axis yields the "nothing to match on" notice.
-		const allSkip = await page.evaluate(runMatchExpr('Governor', {},
+		// 7. A race with NO scored candidates (State Controller) shows the no-score note,
+		//    and the on-ballot names (MacDougall) are still listed.
+		const controller = await page.evaluate(runForRaceExpr('State Controller', { worker_power: 6 }));
+		assert.ok(controller.noScore, 'State Controller should show the no-score note (all candidates null)');
+		assert.equal(controller.best, null, 'State Controller should have no scored best match');
+		assert.ok(controller.text.includes('Michael MacDougall'), 'MacDougall should still be listed on the Controller ballot');
+
+		// 8. Withdrawn handling: Commission D2 best = Rodriguez; Kamesch shown as withdrawn, not the match.
+		const d2 = await page.evaluate(runForRaceExpr('Washoe County Commission D2', { growth_governance: 7 }));
+		assert.equal(d2.best, 'Marie Rodriguez', `D2 best should be Rodriguez, got ${d2.best}`);
+		assert.ok(d2.text.includes('Susan Broili Kamesch') && d2.text.includes('Withdrawn'), 'withdrawn Kamesch should be listed under D2');
+
+		// 9. Skipping every issue -> the nothing-to-match notice.
+		const allSkip = await page.evaluate(runForRaceExpr('Governor', {},
 			['public_investment', 'growth_governance', 'housing_intervention', 'worker_power', 'civil_rights', 'safety_model', 'transparency_style']));
-		assert.ok(allSkip.resultsText.includes('nothing to match on'),
-			'skipping all issues should show the nothing-to-match notice');
+		assert.ok(allSkip.resultsText.includes('nothing to match on'), 'skipping all issues should show the nothing-to-match notice');
 
-		// 8. No uncaught JS errors anywhere in the run.
+		// 10. No uncaught JS errors.
 		assert.equal(page.consoleErrors.length, 0, `console errors: ${JSON.stringify(page.consoleErrors)}`);
 
 		page.socket.close();
@@ -198,5 +197,5 @@ async function run() {
 	}
 }
 
-run().then(() => console.log('PASS politics.of.today matcher (8 checks)'))
+run().then(() => console.log('PASS politics.of.today matcher (10 checks)'))
 	.catch((error) => { console.error(error.stack || error); process.exitCode = 1; });
