@@ -1,0 +1,74 @@
+<div class="pot">
+  <header class="pot-header">
+    <p class="pot-kicker">Reno &amp; Washoe · June 9, 2026 ballot</p>
+    <h1>Candidate Issue Map</h1>
+    <p class="pot-lede">
+      Set where you stand on seven issues, pick a race, and see which candidates line up
+      with you — with the evidence behind every score, and honest blanks where the public
+      record is too thin to judge.
+    </p>
+    <p class="pot-disclaimer">
+      <strong>Not an endorsement.</strong> This is an independent, source-based map — not a
+      campaign, party, or official election tool. Scores are analytic estimates from public
+      statements, questionnaires, and interviews; some are confident and some are not.
+      Candidates with no usable public record stay blank rather than getting a made-up score.
+      Always read the evidence and check your official sample ballot before you vote.
+    </p>
+  </header>
+
+  <section class="pot-panel" aria-labelledby="pot-build-h">
+    <h2 id="pot-build-h" class="visually-hidden">Build your match</h2>
+
+    <div class="pot-field">
+      <label class="block" for="pot-office">1 · Choose a race</label>
+      <select id="pot-office" class="pot-select" aria-describedby="pot-office-help"></select>
+      <p id="pot-office-help" class="pot-help">
+        Matching happens within a single race — a “best candidate across the whole ballot”
+        wouldn’t mean anything, since you can’t vote across offices.
+      </p>
+    </div>
+
+    <div id="pot-axes" class="pot-axes" aria-labelledby="pot-axes-h">
+      <div class="pot-axes-head">
+        <h2 id="pot-axes-h">2 · Set where you stand</h2>
+        <span class="pot-help">1–10 · drag a slider, or mark an issue as not mattering to you</span>
+      </div>
+      <div id="pot-axis-list"></div>
+
+      <div class="pot-actions">
+        <button id="pot-run" class="pot-btn" type="button">Find my matches</button>
+        <button id="pot-reset" class="pot-btn secondary" type="button">Reset sliders</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="pot-results-wrap" aria-live="polite" aria-labelledby="pot-results-h">
+    <h2 id="pot-results-h" class="visually-hidden">Your matches</h2>
+    <div id="pot-results" class="pot-results"></div>
+  </section>
+
+  <details class="pot-details">
+    <summary>How this works (the short version)</summary>
+    <p>
+      Each candidate is placed on seven 1–10 issue axes. When you set your own sliders, the app
+      compares you and each candidate <strong>only on the issues where both of you have a value</strong>,
+      measures the average gap, and turns it into an agreement percentage. Issues you skip — and axes
+      where a candidate has no reliable evidence — are simply left out of the math, never guessed at.
+      A “5” means the middle of <em>this field of candidates</em>, not “moderate” in the abstract.
+    </p>
+    <p><a href="/methodology">Read the full methodology, the seven axes, and the sourcing rules →</a></p>
+  </details>
+
+  <footer class="pot-footer">
+    <nav class="pot-nav" aria-label="Site">
+      <a href="/">Issue map</a>
+      <a href="/methodology">Methodology &amp; sources</a>
+    </nav>
+    <p>
+      Built on a public-source candidate research report for the June 9, 2026 Washoe County ballot
+      (Reno, Sparks, and Washoe County School District races). Independent and non-partisan; not
+      affiliated with any candidate, campaign, party, or election authority. Runs entirely in your
+      browser — no accounts, no tracking, nothing sent anywhere.
+    </p>
+  </footer>
+</div>

@@ -1,0 +1,83 @@
+// politics.of.today — shared page assembler.
+//
+// Builds the two full, self-contained HTML documents (home + methodology)
+// from the asset files and the Elder candidate dataset. Used by both the
+// apie server (serve.ldr) and the static build (build.ldr) so there is one
+// source of truth for the rendered HTML.
+//
+// Included (not imported) by callers, which pass site_root + ballot_data.
+//
+// NB (Elder gotchas baked into the style here):
+//   - double-quoted strings interpolate `{...}`; assets are read at runtime so
+//     their braces are safe, but source literals avoid raw `{`.
+//   - multi-line `a + b + c` across newlines does NOT concatenate; build
+//     strings incrementally with `out = out + "..."`.
+
+pot_text_value::(value, fallback := "")
+{
+	if (value == none) { return fallback }
+	if (~/type(value) == "bytes") { return bytes/to_string(value) }
+	try { return ~/string(value) }
+	catch { return fallback }
+}
+
+pot_read_text::(site_root, rel)
+{
+	full := site_root + "/" + rel
+	r := io/file/read(path := full, encoding := "utf8")
+	if (r == none or r/ok != true) { throw "politics.of.today: cannot read " + full }
+	return pot_text_value(r/data, "")
+}
+
+// Wrap a body fragment in a complete HTML document with its own <head>.
+pot_html_document::(title, description, css, body, head_extra := "")
+{
+	out := "<!doctype html>\n<html lang=\"en\">\n<head>\n"
+	out = out + "<meta charset=\"utf-8\">\n"
+	out = out + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+	out = out + "<title>" + title + "</title>\n"
+	out = out + "<meta name=\"description\" content=\"" + description + "\">\n"
+	out = out + "<meta name=\"robots\" content=\"index,follow\">\n"
+	out = out + "<meta property=\"og:type\" content=\"website\">\n"
+	out = out + "<meta property=\"og:title\" content=\"" + title + "\">\n"
+	out = out + "<meta property=\"og:description\" content=\"" + description + "\">\n"
+	out = out + "<meta name=\"color-scheme\" content=\"light\">\n"
+	out = out + head_extra
+	out = out + "<style>\n" + css + "\n</style>\n"
+	out = out + "</head>\n<body>\n"
+	out = out + body
+	out = out + "\n</body>\n</html>\n"
+	return out
+}
+
+// Returns [ home := <full html>, methodology := <full html> ].
+pot_build_documents::(ballot_data, site_root)
+{
+	css := pot_read_text(site_root, "assets/ballot.css")
+	app_html := pot_read_text(site_root, "assets/app.html")
+	methodology_html := pot_read_text(site_root, "assets/methodology.html")
+	match_js := pot_read_text(site_root, "assets/match.js")
+
+	data_json := axis/encode_value(axis/open("json"), ballot_data)
+	// Defensive: never let "</..." inside the JSON close the <script> early.
+	data_json = string/replace(data_json, "</", "<" + "\\" + "/")
+
+	home_body := app_html
+	home_body = home_body + "\n<script>window.__BALLOT__ = " + data_json + ";</script>\n"
+	home_body = home_body + "<script>\n" + match_js + "\n</script>\n"
+	home_doc := pot_html_document(
+		title := "Reno &amp; Washoe Candidate Issue Map · politics.of.today",
+		description := "Match your views to the candidates on the June 9, 2026 Reno, Sparks and Washoe County ballot — with the evidence behind every score.",
+		css := css,
+		body := home_body,
+		head_extra := "<link rel=\"canonical\" href=\"https://politics.of.today/\">\n")
+
+	methodology_doc := pot_html_document(
+		title := "Methodology &amp; sources · politics.of.today",
+		description := "How candidates are placed on the politics.of.today issue map: the seven axes, the sourcing rules, and the limits.",
+		css := css,
+		body := methodology_html,
+		head_extra := "<link rel=\"canonical\" href=\"https://politics.of.today/methodology\">\n")
+
+	return [ home := home_doc, methodology := methodology_doc ]
+}

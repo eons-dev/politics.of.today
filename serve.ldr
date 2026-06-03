@@ -1,0 +1,101 @@
+#!/usr/local/bin/elder
+//
+// politics.of.today — Reno & Washoe Candidate Issue Map
+// lib/apie server (the running web app).
+//
+// The whole site is client-only: this server builds two self-contained HTML
+// documents once at boot (from assets/* and the Elder dataset) and serves
+// them. All matching runs in the visitor's browser — no per-request state,
+// nothing stored, nothing sent anywhere.
+//
+// Why apie and not FacetFactory's page pipeline: FF's published/layout render
+// drops large inline block bodies (its own note, runtime_core.ldr:2444-2450 —
+// "compat_body's body HTML round-trips as an empty record at scale"). This app
+// is one ~40 KB self-contained document, exactly that case. apie returns the
+// body verbatim with no size limit. See docs/DEPLOY.md.
+//
+// Run:
+//   cd web/site/politics.of.today
+//   PORT=8088 ELDER_PACKAGE_ROOT=/home/sceon/.eons/packages elder ./serve.ldr
+//   -> http://127.0.0.1:8088/
+
+http := import("io/http")
+apie := import("elder/web")
+
+site_root := env("POLITICS_SITE_ROOT", "")
+if (site_root == none or ~/string(site_root) == "") { site_root = "/home/sceon/git/eons/web/site/politics.of.today" }
+site_root = ~/string(site_root)
+
+include "./data/candidates.ldr"
+include "./lib/assemble.ldr"
+
+docs := pot_build_documents(ballot_data, site_root)
+home_doc := docs/home
+methodology_doc := docs/methodology
+
+robots_txt := "User-agent: *\nAllow: /\nSitemap: https://politics.of.today/sitemap.xml\n"
+sitemap_xml := "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+sitemap_xml = sitemap_xml + "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
+sitemap_xml = sitemap_xml + "  <url><loc>https://politics.of.today/</loc><priority>1.0</priority></url>\n"
+sitemap_xml = sitemap_xml + "  <url><loc>https://politics.of.today/methodology</loc><priority>0.6</priority></url>\n"
+sitemap_xml = sitemap_xml + "</urlset>\n"
+
+// NB: single-quoted (raw) string — double-quoted strings interpolate `{...}`,
+// which would choke on the inline CSS braces.
+not_found_doc := '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Not found · politics.of.today</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{font-family:system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem;color:#2b313b}a{color:#0b5564}</style></head><body><h1>Page not found</h1><p><a href="/">Go to the candidate issue map</a> or read the <a href="/methodology">methodology</a>.</p></body></html>'
+
+html_response::(code, body)
+{
+	return [
+		code := code,
+		content_type := "text/html; charset=utf-8",
+		headers := [ "X-Content-Type-Options" := "nosniff", "Referrer-Policy" := "no-referrer" ],
+		body := body
+	]
+}
+
+// Normalize an apie request path to a leading-slash form for matching.
+// apie hands the path without a leading slash ("" for root, "methodology"
+// for /methodology), so we add it back, then strip a query string and any
+// trailing slash (except root).
+normalize_path::(raw)
+{
+	p := ~/string(raw)
+	q := string/index_of(p, "?")
+	if (q >= 0) { p = string/substring(p, 0, q) }
+	if (p == "" or p == "/") { return "/" }
+	if (!string/starts_with(p, "/")) { p = "/" + p }
+	if (string/ends_with(p, "/")) { p = string/substring(p, 0, p/length - 1) }
+	return p
+}
+
+handler::(request := [], method := "GET", path := "", body := "", text := "")
+{
+	p := normalize_path(path)
+
+	if (p == "/" or p == "/index.html") { return html_response(200, home_doc) }
+	if (p == "/methodology" or p == "/methodology/index.html") { return html_response(200, methodology_doc) }
+	if (p == "/health" or p == "/healthz")
+	{
+		// raw single-quoted string: avoid `{...}` f-string interpolation
+		return [ code := 200, content_type := "application/json", body := '{"ok":true,"service":"politics.of.today"}' ]
+	}
+	if (p == "/robots.txt") { return [ code := 200, content_type := "text/plain; charset=utf-8", body := robots_txt ] }
+	if (p == "/sitemap.xml") { return [ code := 200, content_type := "application/xml; charset=utf-8", body := sitemap_xml ] }
+
+	return html_response(404, not_found_doc)
+}
+
+port := int(env("PORT", "8088"))
+host := ~/string(env("HOST", "0.0.0.0"))
+
+print "politics.of.today (apie) serving on http://" + host + ":" + ~/string(port)
+print "READY"
+
+io/apie/serve(
+	host := host,
+	port := port,
+	max_requests := 0,
+	preprocessor := handler,
+	preprocessor_terminal := true
+)

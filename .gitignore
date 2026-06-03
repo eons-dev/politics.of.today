@@ -1,0 +1,36 @@
+# Generated static build (regenerate with `elder build.ldr`).
+/dist/
+
+# Local agent / editor settings.
+/.claude/
+
+# === eons standard ignores ===
+# Build / test runtime artifacts at any depth.
+**/deb_stage/
+**/CMakeFiles/
+**/CMakeCache.txt
+**/cmake_install.cmake
+
+# Elder package cache (lockfile / AOT scratch).
+**/.elder/
+
+# Python compile artifacts.
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Node test runtime.
+**/node_modules/
+
+# Common editor / OS detritus.
+.DS_Store
+*.swp
+*.swo
+*~
+*.core
+*.log
+
+# Local secrets — never commit.
+.env
+.env.local
+.env.*.local
